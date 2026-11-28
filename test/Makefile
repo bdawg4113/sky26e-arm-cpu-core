@@ -17,12 +17,8 @@ SRC_DIR = $(PWD)/../src
 
 # The packages come first: the files after them use their types.
 PROJECT_SOURCES = ahb_pkg.sv cpu_pkg.sv \
-                  project.v ahb_pin_bridge.sv cpu_core.sv \
-                  ahb_manager.sv alu.sv branch_unit.sv control.sv decoder.sv \
-                  exception_controller.sv exception_mem_port.sv exception_unit.sv \
-                  ex_mem_reg.sv fetch.sv hazard_unit.sv id_branch_unit.sv id_ex_reg.sv \
-                  if_id_reg.sv load_store_unit.sv mem_wb_reg.sv multi_transfer_unit.sv \
-                  pipeline_control.sv register_file.sv special_regs.sv systick.sv writeback.sv
+                  project.v mc_core.sv mc_regfile.sv mc_clock_gate.sv mc_pin_bus.sv \
+                  alu.sv decoder.sv
 
 # The off-chip system the testbench connects to the pins
 HOST_SOURCES = ahb_interconnect.sv ahb_mem.sv ahb_to_apb.sv cycle_counter.sv led_apb.sv \
@@ -34,6 +30,7 @@ ifneq ($(GATES),yes)
 
 # RTL simulation:
 SIM_BUILD				= sim_build/rtl
+COMPILE_ARGS    += -DSIM
 VERILOG_SOURCES += $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
 
 else

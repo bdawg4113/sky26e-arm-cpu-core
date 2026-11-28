@@ -5,8 +5,8 @@
 
 `default_nettype none
 
-// Tiny Tapeout top: a 5-stage ARMv6-M-style core, with its AHB-Lite bus
-// carried over the pins to memory and peripherals in an FPGA.
+// Tiny Tapeout top: a multicycle ARMv6-M-style core, with memory and
+// peripherals in an FPGA, reached over the pins.
 // See docs/info.md for the pinout and the bus protocol.
 
 module tt_um_bdawg4113_armv6m (
@@ -25,81 +25,29 @@ module tt_um_bdawg4113_armv6m (
   always @(posedge clk) reset_sync <= {reset_sync[0], rst_n};
   wire reset_n = reset_sync[1];
 
-  // interrupt lines through two flops
-  reg [2:0] irq_meta, irq_sync;
-  always @(posedge clk) begin
-    if (!reset_n) begin
-      irq_meta <= 3'b000;
-      irq_sync <= 3'b000;
-    end else begin
-      irq_meta <= uio_in[5:3];
-      irq_sync <= irq_meta;
-    end
-  end
+  wire        halt, executing, req;
+  wire [31:0] instr_pc;
 
-  wire        halt;
-  wire [31:0] pc;
-  wire [31:0] haddr, hwdata, hrdata;
-  wire  [1:0] htrans;
-  wire        hwrite, hready, hresp;
-  wire  [2:0] hsize, hburst;
-  wire  [3:0] hprot;
-  wire        hmastlock;
-
-  cpu_core cpu (
+  mc_core cpu (
       .clock      (clk),
       .reset_n    (reset_n),
       .halt_o     (halt),
-      .pc_o       (pc),
-      .haddr_o    (haddr),
-      .htrans_o   (htrans),
-      .hwrite_o   (hwrite),
-      .hsize_o    (hsize),
-      .hburst_o   (hburst),
-      .hprot_o    (hprot),
-      .hmastlock_o(hmastlock),
-      .hwdata_o   (hwdata),
-      .hrdata_i   (hrdata),
-      .hready_i   (hready),
-      .hresp_i    (hresp),
-      .irq_i      (irq_sync)
+      .executing_o(executing),
+      .pc_o       (instr_pc),
+      .tx_o       (uo_out),
+      .req_o      (req),
+      .rx_i       (ui_in),
+      .ready_i    (uio_in[1]),
+      .err_i      (uio_in[2])
   );
 
-  wire req;
+  // PC of the instruction in execute, all ones otherwise (the testbench reads it)
+  wire [31:0] pc = executing ? instr_pc : 32'hFFFF_FFFF;
 
-  ahb_pin_bridge bridge (
-      .clock   (clk),
-      .reset_n (reset_n),
-      .haddr_i (haddr),
-      .htrans_i(htrans),
-      .hsize_i (hsize),
-      .hprot_i (hprot),
-      .hwrite_i(hwrite),
-      .hwdata_i(hwdata),
-      .hrdata_o(hrdata),
-      .hready_o(hready),
-      .hresp_o (hresp),
-      .tx_o    (uo_out),
-      .req_o   (req),
-      .rx_i    (ui_in),
-      .ready_i (uio_in[1]),
-      .err_i   (uio_in[2])
-  );
-
-  // halt stays on once the core has asserted it
-  reg halted;
-  always @(posedge clk) begin
-    if (!reset_n) halted <= 1'b0;
-    else if (halt) halted <= 1'b1;
-  end
-
-  // high while an instruction is in execute
-  wire executing = (pc != 32'hFFFF_FFFF);
-
-  assign uio_out = {executing, halt | halted, 5'b00000, req};
+  assign uio_out = {executing, halt, 5'b00000, req};
   assign uio_oe  = 8'b1100_0001;
 
   // List all unused inputs to prevent warnings
-  wire _unused = &{ena, uio_in[0], uio_in[7:6], hburst, hmastlock, 1'b0};
+  wire _unused = &{ena, uio_in[0], uio_in[7:3], pc, 1'b0};
 
 endmodule
