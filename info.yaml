@@ -17,9 +17,9 @@ project:
   # Source files must be in ./src and you must list each source file separately, one per line.
   # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
   source_files:
+    - "project.v"
     - "ahb_pkg.sv"
     - "cpu_pkg.sv"
-    - "project.v"
     - "ahb_pin_bridge.sv"
     - "cpu_core.sv"
     - "ahb_manager.sv"
