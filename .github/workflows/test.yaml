@@ -31,6 +31,14 @@ jobs:
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
 
+      - name: Unit tests, SystemVerilog benches and direct-bus programs
+        shell: bash
+        run: |
+          cd test
+          make sv
+          make unit
+          make direct
+
       - name: Test Summary
         uses: test-summary/action@v2.4
         with:
@@ -44,5 +52,5 @@ jobs:
           name: test-results
           path: |
             test/tb.fst
-            test/results.xml
-            test/output/*
+            test/results*.xml
+            test/unit/results_*.xml

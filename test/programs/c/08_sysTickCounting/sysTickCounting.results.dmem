@@ -1,0 +1,6 @@
+// Expected: the result word at 0x20000000 is 0x000000ff (every check passed).
+// The rest of SRAM (the stack, and any globals) isn't checked.
+@00000000 ff
+@00000001 00
+@00000002 00
+@00000003 00

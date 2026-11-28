@@ -1,0 +1,54 @@
+// Loops: conditional branches (B<cond>). Adds 10 + 9 + ... + 1 in a loop
+// that counts down to zero (SUBS, then BNE back while it isn't zero), and
+// multiplies 7 by 6 by adding 7 six times in a loop that counts up (CMP,
+// then BLT back while the count is less than 6). Stores both results.
+//
+// r0 holds the DMEM base address, 0x20000000.
+//
+// When it halts, DMEM holds these words:
+//   0x20000000: 0x00000037  (55 = 10 + 9 + ... + 1)
+//   0x20000004: 0x0000002a  (42 = 7 * 6)
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+6F 00 00 00  // .word 0x0000006f
+6F 00 00 00  // .word 0x0000006f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+6F 00 00 00  // .word 0x0000006f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+6F 00 00 00  // .word 0x0000006f
+6F 00 00 00  // .word 0x0000006f
+6F 00 00 00  // .word 0x0000006f
+6F 00 00 00  // .word 0x0000006f
+6F 00 00 00  // .word 0x0000006f
+// __program_start:
+20 20        // movs  r0, #32
+18 21        // movs  r1, #24
+88 40        // lsls  r0, r1
+0A 21        // movs  r1, #10
+00 22        // movs  r2, #0
+// sum_loop:
+52 18        // adds  r2, r2, r1
+01 39        // subs  r1, #1
+FC D1        // bne.n 56 <sum_loop>
+02 60        // str   r2, [r0, #0]
+00 23        // movs  r3, #0
+00 24        // movs  r4, #0
+// multiply_loop:
+07 34        // adds  r4, #7
+01 33        // adds  r3, #1
+06 2B        // cmp   r3, #6
+FB DB        // blt.n 62 <multiply_loop>
+44 60        // str   r4, [r0, #4]
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

@@ -1,0 +1,120 @@
+// The LED register (0x40001000) reads back what was written. Bits 5:0
+// turn LEDs 5 to 0 on; it's 0 after reset. Reads it once before any
+// write, then writes five values and reads each one back.
+//
+// Each check stores one word to SRAM: 1 if it passed, 0 if it failed.
+//   0x20000000: LEDS reads 0 after reset
+//   0x20000004: after writing 0x3f (all on), LEDS reads 0x3f
+//   0x20000008: after writing 0x15 (alternate LEDs), LEDS reads 0x15
+//   0x2000000c: after writing 0x2a (the others), LEDS reads 0x2a
+//   0x20000010: after writing 0x01, LEDS reads 0x01
+//   0x20000014: after writing 0, LEDS reads 0
+//
+// So when it halts, all six words are 1.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+// _start:
+0A 48        // ldr   r0, [pc, #40]
+0B 49        // ldr   r1, [pc, #44]
+0B 4A        // ldr   r2, [pc, #44]
+03 E0        // b.n   5c <_start+0x10>
+13 68        // ldr   r3, [r2, #0]
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+04 32        // adds  r2, #4
+88 42        // cmp   r0, r1
+F9 D3        // bcc.n 54 <_start+0x8>
+08 48        // ldr   r0, [pc, #32]
+09 49        // ldr   r1, [pc, #36]
+00 23        // movs  r3, #0
+01 E0        // b.n   6c <_start+0x20>
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+88 42        // cmp   r0, r1
+FB D3        // bcc.n 68 <_start+0x1c>
+00 F0 0E F8  // bl    90 <main>
+00 DE        // udf   #0
+00 00        // .short 0x0000
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+08 01 00 00  // .word 0x00000108
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+// Default_Handler:
+00 DE        // udf   #0
+00 DE        // udf   #0
+// main:
+17 4B        // ldr   r3, [pc, #92]
+1A 68        // ldr   r2, [r3, #0]
+51 42        // negs  r1, r2
+4A 41        // adcs  r2, r1
+80 21        // movs  r1, #128
+89 05        // lsls  r1, r1, #22
+0A 60        // str   r2, [r1, #0]
+3F 22        // movs  r2, #63
+1A 60        // str   r2, [r3, #0]
+1A 68        // ldr   r2, [r3, #0]
+3F 3A        // subs  r2, #63
+51 42        // negs  r1, r2
+4A 41        // adcs  r2, r1
+12 49        // ldr   r1, [pc, #72]
+0A 60        // str   r2, [r1, #0]
+15 22        // movs  r2, #21
+1A 60        // str   r2, [r3, #0]
+1A 68        // ldr   r2, [r3, #0]
+15 3A        // subs  r2, #21
+51 42        // negs  r1, r2
+4A 41        // adcs  r2, r1
+0F 49        // ldr   r1, [pc, #60]
+0A 60        // str   r2, [r1, #0]
+2A 22        // movs  r2, #42
+1A 60        // str   r2, [r3, #0]
+1A 68        // ldr   r2, [r3, #0]
+2A 3A        // subs  r2, #42
+51 42        // negs  r1, r2
+4A 41        // adcs  r2, r1
+0C 49        // ldr   r1, [pc, #48]
+0A 60        // str   r2, [r1, #0]
+01 22        // movs  r2, #1
+1A 60        // str   r2, [r3, #0]
+1A 68        // ldr   r2, [r3, #0]
+01 3A        // subs  r2, #1
+51 42        // negs  r1, r2
+4A 41        // adcs  r2, r1
+09 49        // ldr   r1, [pc, #36]
+0A 60        // str   r2, [r1, #0]
+00 22        // movs  r2, #0
+1A 60        // str   r2, [r3, #0]
+1B 68        // ldr   r3, [r3, #0]
+5A 42        // negs  r2, r3
+53 41        // adcs  r3, r2
+06 4A        // ldr   r2, [pc, #24]
+13 60        // str   r3, [r2, #0]
+70 47        // bx    lr
+C0 46        // nop
+00 10 00 40  // .word 0x40001000
+04 00 00 20  // .word 0x20000004
+08 00 00 20  // .word 0x20000008
+0C 00 00 20  // .word 0x2000000c
+10 00 00 20  // .word 0x20000010
+14 00 00 20  // .word 0x20000014

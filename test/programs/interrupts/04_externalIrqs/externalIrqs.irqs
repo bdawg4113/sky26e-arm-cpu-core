@@ -1,0 +1,6 @@
+// 1. IRQ2, a pulse, when `first` (0x56) is in execute.
+irq2 at pc 0x00000056
+// 2. IRQ0, a pulse, at `second` (0x5c).
+irq0 at pc 0x0000005c
+// 3. IRQ0 from `third` (0x62) until its handler is at `irq0_started` (0x86).
+irq0 at pc 0x00000062 until pc 0x00000086

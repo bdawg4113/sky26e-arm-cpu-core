@@ -1,0 +1,74 @@
+// Writing PC with MOV (register) and ADD (register). Writing PC is a
+// branch: the instructions after it (each a UDF #0 here, which would
+// halt) must not run, and the next one is at the address written, with
+// bit 0 ignored.
+//
+//   1. MOV PC, r1 jumps to `one` (r1 = its address with bit 0 set).
+//   2. ADD PC, r2 is a jump table: PC reads as the ADD's address + 4,
+//      where the table of B instructions starts, so r2 = 2 * k picks
+//      entry k. r2 = 4 picks entry 2, `case2`.
+//   3. MOV PC, r3 with bit 0 of r3 clear still goes to `two`.
+//   4. MOV PC, LR returns from a function, like BX LR.
+//
+// Each step adds to r4, which is stored after each, as words from
+// 0x20000000: 1, 21, 23, and 123 (0x7b).
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+89 00 00 00  // .word 0x00000089
+89 00 00 00  // .word 0x00000089
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+89 00 00 00  // .word 0x00000089
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+89 00 00 00  // .word 0x00000089
+89 00 00 00  // .word 0x00000089
+89 00 00 00  // .word 0x00000089
+89 00 00 00  // .word 0x00000089
+89 00 00 00  // .word 0x00000089
+// __program_start:
+20 20        // movs  r0, #32
+00 06        // lsls  r0, r0, #24
+00 24        // movs  r4, #0
+59 21        // movs  r1, #89
+8F 46        // mov   pc, r1
+00 DE        // udf   #0
+// one:
+01 34        // adds  r4, #1
+04 60        // str   r4, [r0, #0]
+04 22        // movs  r2, #4
+97 44        // add   pc, r2
+00 DE        // udf   #0
+01 E0        // b.n   68 <case0>
+01 E0        // b.n   6a <case1>
+01 E0        // b.n   6c <case2>
+// case0:
+00 DE        // udf   #0
+// case1:
+00 DE        // udf   #0
+// case2:
+14 34        // adds  r4, #20
+44 60        // str   r4, [r0, #4]
+76 23        // movs  r3, #118
+9F 46        // mov   pc, r3
+00 DE        // udf   #0
+// two:
+02 34        // adds  r4, #2
+84 60        // str   r4, [r0, #8]
+00 F0 02 F8  // bl    82 <func>
+C4 60        // str   r4, [r0, #12]
+00 DE        // udf   #0
+// func:
+64 34        // adds  r4, #100
+F7 46        // mov   pc, lr
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

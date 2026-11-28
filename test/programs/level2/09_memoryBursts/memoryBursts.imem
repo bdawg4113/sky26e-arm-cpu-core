@@ -1,0 +1,76 @@
+// Runs of stores, each followed by a load whose result the very next
+// instruction uses. Fetch shares memory with loads and stores, so a run of
+// them can empty its buffer: the instruction that uses the loaded value then
+// has to wait in decode while fetch has nothing to give it, and your core
+// must neither lose that instruction nor run a stale one.
+//
+// Each block stores r1 1 to 5 times in a row (to 0x20000000 on), loads the
+// first word back into r2, and adds it to r1 (so r3 = 2 * r1), storing r3
+// from 0x20000040. r1 is 2 in the first block and goes up by one each
+// block, so the stored results are 4, 6, 8, 10, and 12.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+9F 00 00 00  // .word 0x0000009f
+9F 00 00 00  // .word 0x0000009f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+9F 00 00 00  // .word 0x0000009f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+9F 00 00 00  // .word 0x0000009f
+9F 00 00 00  // .word 0x0000009f
+9F 00 00 00  // .word 0x0000009f
+9F 00 00 00  // .word 0x0000009f
+9F 00 00 00  // .word 0x0000009f
+// __program_start:
+20 20        // movs  r0, #32
+18 24        // movs  r4, #24
+A0 40        // lsls  r0, r4
+01 21        // movs  r1, #1
+01 24        // movs  r4, #1
+09 19        // adds  r1, r1, r4
+01 60        // str   r1, [r0, #0]
+02 68        // ldr   r2, [r0, #0]
+53 18        // adds  r3, r2, r1
+03 64        // str   r3, [r0, #64]
+09 19        // adds  r1, r1, r4
+01 60        // str   r1, [r0, #0]
+41 60        // str   r1, [r0, #4]
+02 68        // ldr   r2, [r0, #0]
+53 18        // adds  r3, r2, r1
+43 64        // str   r3, [r0, #68]
+09 19        // adds  r1, r1, r4
+01 60        // str   r1, [r0, #0]
+41 60        // str   r1, [r0, #4]
+81 60        // str   r1, [r0, #8]
+02 68        // ldr   r2, [r0, #0]
+53 18        // adds  r3, r2, r1
+83 64        // str   r3, [r0, #72]
+09 19        // adds  r1, r1, r4
+01 60        // str   r1, [r0, #0]
+41 60        // str   r1, [r0, #4]
+81 60        // str   r1, [r0, #8]
+C1 60        // str   r1, [r0, #12]
+02 68        // ldr   r2, [r0, #0]
+53 18        // adds  r3, r2, r1
+C3 64        // str   r3, [r0, #76]
+09 19        // adds  r1, r1, r4
+01 60        // str   r1, [r0, #0]
+41 60        // str   r1, [r0, #4]
+81 60        // str   r1, [r0, #8]
+C1 60        // str   r1, [r0, #12]
+01 61        // str   r1, [r0, #16]
+02 68        // ldr   r2, [r0, #0]
+53 18        // adds  r3, r2, r1
+03 65        // str   r3, [r0, #80]
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

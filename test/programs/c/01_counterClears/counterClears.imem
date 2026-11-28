@@ -1,0 +1,95 @@
+// The cycle counter clears and counts. Waits until the counter (COUNT,
+// 0x40002000) reaches 200, then writes CLEAR (0x40002004) and reads COUNT
+// twice. Also reads CLEAR, which always reads 0.
+//
+// Each check stores one word to SRAM: 1 if it passed, 0 if it failed.
+//   0x20000000: COUNT, read right after the CLEAR write, is small (< 64)
+//   0x20000004: a second read of COUNT is larger than the first
+//   0x20000008: a read of CLEAR returns 0
+//
+// So when it halts, all three words are 1.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+// _start:
+0A 48        // ldr   r0, [pc, #40]
+0B 49        // ldr   r1, [pc, #44]
+0B 4A        // ldr   r2, [pc, #44]
+03 E0        // b.n   5c <_start+0x10>
+13 68        // ldr   r3, [r2, #0]
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+04 32        // adds  r2, #4
+88 42        // cmp   r0, r1
+F9 D3        // bcc.n 54 <_start+0x8>
+08 48        // ldr   r0, [pc, #32]
+09 49        // ldr   r1, [pc, #36]
+00 23        // movs  r3, #0
+01 E0        // b.n   6c <_start+0x20>
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+88 42        // cmp   r0, r1
+FB D3        // bcc.n 68 <_start+0x1c>
+00 F0 0E F8  // bl    90 <main>
+00 DE        // udf   #0
+00 00        // .short 0x0000
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+D8 00 00 00  // .word 0x000000d8
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+// Default_Handler:
+00 DE        // udf   #0
+00 DE        // udf   #0
+// main:
+10 B5        // push  {r4, lr}
+0D 49        // ldr   r1, [pc, #52]
+0B 68        // ldr   r3, [r1, #0]
+C7 2B        // cmp   r3, #199
+FC D9        // bls.n 94 <main+0x4>
+00 22        // movs  r2, #0
+3F 24        // movs  r4, #63
+0B 48        // ldr   r0, [pc, #44]
+02 60        // str   r2, [r0, #0]
+0B 68        // ldr   r3, [r1, #0]
+09 68        // ldr   r1, [r1, #0]
+9C 42        // cmp   r4, r3
+52 41        // adcs  r2, r2
+80 24        // movs  r4, #128
+8B 42        // cmp   r3, r1
+9B 41        // sbcs  r3, r3
+A4 05        // lsls  r4, r4, #22
+22 60        // str   r2, [r4, #0]
+06 4A        // ldr   r2, [pc, #24]
+5B 42        // negs  r3, r3
+13 60        // str   r3, [r2, #0]
+03 68        // ldr   r3, [r0, #0]
+5A 42        // negs  r2, r3
+53 41        // adcs  r3, r2
+04 4A        // ldr   r2, [pc, #16]
+13 60        // str   r3, [r2, #0]
+10 BD        // pop   {r4, pc}
+C0 46        // nop
+00 20 00 40  // .word 0x40002000
+04 20 00 40  // .word 0x40002004
+04 00 00 20  // .word 0x20000004
+08 00 00 20  // .word 0x20000008

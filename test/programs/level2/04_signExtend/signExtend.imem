@@ -1,0 +1,56 @@
+// Sign extension: LDRSB (register). Stores the bytes 5 and -5 (0xfb),
+// loads them back signed with LDRSB (and -5 unsigned with LDRB, for
+// comparison), and stores the 32-bit results.
+//
+// r0 holds the DMEM base address, 0x20000000.
+//
+// When it halts, DMEM holds the two bytes, then these words:
+//   0x20000000: 0x05
+//   0x20000001: 0xfb
+//   0x20000004: 0x00000005  (LDRSB of 0x05)
+//   0x20000008: 0xfffffffb  (LDRSB of 0xfb: -5)
+//   0x2000000c: 0x000000fb  (LDRB of 0xfb: 251)
+//   0x20000010: 0x00000000  (5 + -5)
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+71 00 00 00  // .word 0x00000071
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+// __program_start:
+20 20        // movs  r0, #32
+18 21        // movs  r1, #24
+88 40        // lsls  r0, r1
+05 21        // movs  r1, #5
+01 70        // strb  r1, [r0, #0]
+FB 21        // movs  r1, #251
+41 70        // strb  r1, [r0, #1]
+00 22        // movs  r2, #0
+83 56        // ldrsb r3, [r0, r2]
+01 22        // movs  r2, #1
+84 56        // ldrsb r4, [r0, r2]
+85 5C        // ldrb  r5, [r0, r2]
+43 60        // str   r3, [r0, #4]
+84 60        // str   r4, [r0, #8]
+C5 60        // str   r5, [r0, #12]
+1E 19        // adds  r6, r3, r4
+06 61        // str   r6, [r0, #16]
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

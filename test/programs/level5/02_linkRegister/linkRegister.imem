@@ -1,0 +1,80 @@
+// LR (r14) as an ordinary register, with MOV (register) and ADD
+// (register): reading the return address a BL leaves there, setting it
+// by hand, and saving it around a nested call.
+//
+//   1. `get_lr` copies LR into r1 and returns: r1 is the address of the
+//      instruction after the BL, with bit 0 set (Thumb).
+//   2. LR is set by hand (MOV, then ADD) to `back` + 1, and a B (not a
+//      BL) goes to `func`, which returns there with BX LR.
+//   3. `outer` saves LR in r8, calls `inner` (which overwrites LR), puts
+//      LR back from r8, and returns.
+//
+// Results are stored as words from 0x20000000:
+//
+//   [20000000] = 0x0000000d  (r1 from get_lr: the BL is at 0x08)
+//   [20000004] = 0x00000001  (func ran once)
+//   [20000008] = 0x0000000b  (inner adds 1, outer adds 10)
+//
+// A branch or return that goes the wrong way runs into UDF #0, which
+// halts.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+91 00 00 00  // .word 0x00000091
+91 00 00 00  // .word 0x00000091
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+91 00 00 00  // .word 0x00000091
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+91 00 00 00  // .word 0x00000091
+91 00 00 00  // .word 0x00000091
+91 00 00 00  // .word 0x00000091
+91 00 00 00  // .word 0x00000091
+91 00 00 00  // .word 0x00000091
+// __program_start:
+20 20        // movs  r0, #32
+00 06        // lsls  r0, r0, #24
+00 24        // movs  r4, #0
+00 25        // movs  r5, #0
+00 F0 0C F8  // bl    70 <get_lr>
+01 60        // str   r1, [r0, #0]
+63 22        // movs  r2, #99
+04 23        // movs  r3, #4
+96 46        // mov   lr, r2
+9E 44        // add   lr, r3
+08 E0        // b.n   76 <func>
+00 DE        // udf   #0
+// back:
+45 60        // str   r5, [r0, #4]
+00 F0 08 F8  // bl    7c <outer>
+84 60        // str   r4, [r0, #8]
+00 DE        // udf   #0
+// get_lr:
+71 46        // mov   r1, lr
+70 47        // bx    lr
+00 DE        // udf   #0
+// func:
+01 35        // adds  r5, #1
+70 47        // bx    lr
+00 DE        // udf   #0
+// outer:
+F0 46        // mov   r8, lr
+00 F0 04 F8  // bl    8a <inner>
+0A 34        // adds  r4, #10
+C6 46        // mov   lr, r8
+70 47        // bx    lr
+00 DE        // udf   #0
+// inner:
+01 34        // adds  r4, #1
+70 47        // bx    lr
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

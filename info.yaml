@@ -1,56 +1,82 @@
 # Tiny Tapeout project information
 project:
-  title:        ""      # Project title
-  author:       ""      # Your name
+  title:        "ARMv6-M style 5-stage CPU"      # Project title
+  author:       "bdawg4113"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  ""      # One line description of what your project does
-  language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     0       # Clock frequency in Hz (or 0 if not applicable)
+  description:  "Five-stage ARMv6-M style CPU with exceptions and SysTick, using FPGA memory over a byte-wide bus"      # One line description of what your project does
+  language:     "SystemVerilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
+  clock_hz:     25000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 167x108 uM.
-  tiles: "1x1"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
+  tiles: "2x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
 
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
-  top_module:  "tt_um_example"
+  top_module:  "tt_um_bdawg4113_armv6m"
 
   # List your project's source files here.
   # Source files must be in ./src and you must list each source file separately, one per line.
   # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
   source_files:
+    - "ahb_pkg.sv"
+    - "cpu_pkg.sv"
     - "project.v"
+    - "ahb_pin_bridge.sv"
+    - "cpu_core.sv"
+    - "ahb_manager.sv"
+    - "alu.sv"
+    - "branch_unit.sv"
+    - "control.sv"
+    - "decoder.sv"
+    - "exception_controller.sv"
+    - "exception_mem_port.sv"
+    - "exception_unit.sv"
+    - "ex_mem_reg.sv"
+    - "fetch.sv"
+    - "hazard_unit.sv"
+    - "id_branch_unit.sv"
+    - "id_ex_reg.sv"
+    - "if_id_reg.sv"
+    - "load_store_unit.sv"
+    - "mem_wb_reg.sv"
+    - "multi_transfer_unit.sv"
+    - "pipeline_control.sv"
+    - "register_file.sv"
+    - "special_regs.sv"
+    - "systick.sv"
+    - "writeback.sv"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: ""
-  ui[1]: ""
-  ui[2]: ""
-  ui[3]: ""
-  ui[4]: ""
-  ui[5]: ""
-  ui[6]: ""
-  ui[7]: ""
+  ui[0]: "RX0 (read data from the host)"
+  ui[1]: "RX1 (read data from the host)"
+  ui[2]: "RX2 (read data from the host)"
+  ui[3]: "RX3 (read data from the host)"
+  ui[4]: "RX4 (read data from the host)"
+  ui[5]: "RX5 (read data from the host)"
+  ui[6]: "RX6 (read data from the host)"
+  ui[7]: "RX7 (read data from the host)"
 
   # Outputs
-  uo[0]: ""
-  uo[1]: ""
-  uo[2]: ""
-  uo[3]: ""
-  uo[4]: ""
-  uo[5]: ""
-  uo[6]: ""
-  uo[7]: ""
+  uo[0]: "TX0 (command, address, write data)"
+  uo[1]: "TX1 (command, address, write data)"
+  uo[2]: "TX2 (command, address, write data)"
+  uo[3]: "TX3 (command, address, write data)"
+  uo[4]: "TX4 (command, address, write data)"
+  uo[5]: "TX5 (command, address, write data)"
+  uo[6]: "TX6 (command, address, write data)"
+  uo[7]: "TX7 (command, address, write data)"
 
   # Bidirectional pins
-  uio[0]: ""
-  uio[1]: ""
-  uio[2]: ""
-  uio[3]: ""
-  uio[4]: ""
-  uio[5]: ""
-  uio[6]: ""
-  uio[7]: ""
+  uio[0]: "REQ (out)"
+  uio[1]: "READY (in)"
+  uio[2]: "ERR (in)"
+  uio[3]: "IRQ0 (in)"
+  uio[4]: "IRQ1 (in)"
+  uio[5]: "IRQ2 (in)"
+  uio[6]: "HALT (out)"
+  uio[7]: "EXECUTING (out)"
 
 # Do not change!
 yaml_version: 6

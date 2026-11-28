@@ -1,0 +1,70 @@
+// Bus faults: a load or store to an address nothing answers (0x60000000:
+// the bus's ERROR response) is a HardFault, returning to the faulting
+// instruction, which does nothing: a load doesn't write its register, and
+// a store writes nothing.
+//
+// The HardFault handler counts them at 0x20000000, stores each one's
+// stacked return address at 0x20000000 + 4 * its count, and returns past
+// the instruction (stacked return address + 2). The program does a word
+// load, a word store, a byte load, and a halfword store there, each with
+// a store to SRAM right after it, which must happen once (after the
+// HardFault), with the registers as they were.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8F 00 00 00  // .word 0x0000008f
+7D 00 00 00  // .word 0x0000007d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8F 00 00 00  // .word 0x0000008f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8F 00 00 00  // .word 0x0000008f
+8F 00 00 00  // .word 0x0000008f
+8F 00 00 00  // .word 0x0000008f
+8F 00 00 00  // .word 0x0000008f
+8F 00 00 00  // .word 0x0000008f
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+60 25        // movs  r5, #96
+2D 06        // lsls  r5, r5, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+01 21        // movs  r1, #1
+02 22        // movs  r2, #2
+03 23        // movs  r3, #3
+9C 46        // mov   ip, r3
+9E 46        // mov   lr, r3
+66 26        // movs  r6, #102
+77 27        // movs  r7, #119
+80 42        // cmp   r0, r0
+2E 68        // ldr   r6, [r5, #0]
+26 62        // str   r6, [r4, #32]
+6F 60        // str   r7, [r5, #4]
+67 62        // str   r7, [r4, #36]
+6F 78        // ldrb  r7, [r5, #1]
+A7 62        // str   r7, [r4, #40]
+6E 80        // strh  r6, [r5, #2]
+20 68        // ldr   r0, [r4, #0]
+E0 62        // str   r0, [r4, #44]
+00 DE        // udf   #0
+// HardFault_Handler:
+20 68        // ldr   r0, [r4, #0]
+01 30        // adds  r0, #1
+20 60        // str   r0, [r4, #0]
+80 00        // lsls  r0, r0, #2
+06 99        // ldr   r1, [sp, #24]
+21 50        // str   r1, [r4, r0]
+02 31        // adds  r1, #2
+06 91        // str   r1, [sp, #24]
+70 47        // bx    lr
+// Default_Handler:
+00 DE        // udf   #0

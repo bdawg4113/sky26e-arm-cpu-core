@@ -1,0 +1,64 @@
+// The Thumb bit: BX to an address with bit 0 clear sets EPSR.T to 0, and
+// the next instruction (at that address) can't execute: a HardFault,
+// returning to it. (BX itself is fine: the fault is the next
+// instruction's.) The stacked xPSR shows T = 0.
+//
+// The HardFault handler stores the stacked return address (the BX's
+// target) and xPSR at 0x20000004 and 0x20000008, then returns to
+// `recover` instead, with T set again in the stacked xPSR. `target` is
+// never executed.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+83 00 00 00  // .word 0x00000083
+6D 00 00 00  // .word 0x0000006d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+83 00 00 00  // .word 0x00000083
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+83 00 00 00  // .word 0x00000083
+83 00 00 00  // .word 0x00000083
+83 00 00 00  // .word 0x00000083
+83 00 00 00  // .word 0x00000083
+83 00 00 00  // .word 0x00000083
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+01 21        // movs  r1, #1
+02 22        // movs  r2, #2
+03 23        // movs  r3, #3
+9C 46        // mov   ip, r3
+9E 46        // mov   lr, r3
+00 25        // movs  r5, #0
+80 42        // cmp   r0, r0
+64 26        // movs  r6, #100
+30 47        // bx    r6
+// target:
+BB 25        // movs  r5, #187
+00 DE        // udf   #0
+// recover:
+25 60        // str   r5, [r4, #0]
+00 DE        // udf   #0
+// HardFault_Handler:
+06 98        // ldr   r0, [sp, #24]
+60 60        // str   r0, [r4, #4]
+07 98        // ldr   r0, [sp, #28]
+A0 60        // str   r0, [r4, #8]
+01 21        // movs  r1, #1
+09 06        // lsls  r1, r1, #24
+08 43        // orrs  r0, r1
+07 90        // str   r0, [sp, #28]
+68 20        // movs  r0, #104
+06 90        // str   r0, [sp, #24]
+70 47        // bx    lr
+// Default_Handler:
+00 DE        // udf   #0

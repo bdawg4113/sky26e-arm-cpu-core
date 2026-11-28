@@ -1,0 +1,81 @@
+// Unaligned loads and stores: ARMv6-M faults every one (a word access to
+// an address that isn't a multiple of 4, a halfword access to an odd
+// address): a HardFault, returning to the instruction, which does
+// nothing.
+//
+// The HardFault handler counts them at 0x20000000, stores each one's
+// stacked return address at 0x20000000 + 4 * its count, and returns past
+// the instruction (stacked return address + 2). The program does an
+// unaligned word load and store, halfword load and store, a signed
+// halfword load, and an LDM from an unaligned base; then aligned
+// accesses, which work. A store to SRAM after each fault shows the
+// registers it would have loaded are unchanged.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+A3 00 00 00  // .word 0x000000a3
+91 00 00 00  // .word 0x00000091
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+A3 00 00 00  // .word 0x000000a3
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+A3 00 00 00  // .word 0x000000a3
+A3 00 00 00  // .word 0x000000a3
+A3 00 00 00  // .word 0x000000a3
+A3 00 00 00  // .word 0x000000a3
+A3 00 00 00  // .word 0x000000a3
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+40 25        // movs  r5, #64
+2D 19        // adds  r5, r5, r4
+5A 26        // movs  r6, #90
+2E 60        // str   r6, [r5, #0]
+6E 60        // str   r6, [r5, #4]
+01 21        // movs  r1, #1
+02 22        // movs  r2, #2
+03 23        // movs  r3, #3
+9C 46        // mov   ip, r3
+9E 46        // mov   lr, r3
+77 27        // movs  r7, #119
+80 42        // cmp   r0, r0
+6F 58        // ldr   r7, [r5, r1]
+27 62        // str   r7, [r4, #32]
+AF 58        // ldr   r7, [r5, r2]
+67 62        // str   r7, [r4, #36]
+EE 50        // str   r6, [r5, r3]
+6F 5A        // ldrh  r7, [r5, r1]
+EE 52        // strh  r6, [r5, r3]
+6F 5E        // ldrsh r7, [r5, r1]
+A7 62        // str   r7, [r4, #40]
+A8 1C        // adds  r0, r5, #2
+C0 C8        // ldmia r0!, {r6, r7}
+E0 62        // str   r0, [r4, #44]
+AF 5A        // ldrh  r7, [r5, r2]
+27 63        // str   r7, [r4, #48]
+6F 5C        // ldrb  r7, [r5, r1]
+67 63        // str   r7, [r4, #52]
+20 68        // ldr   r0, [r4, #0]
+00 DE        // udf   #0
+// HardFault_Handler:
+20 68        // ldr   r0, [r4, #0]
+01 30        // adds  r0, #1
+20 60        // str   r0, [r4, #0]
+80 00        // lsls  r0, r0, #2
+06 99        // ldr   r1, [sp, #24]
+21 50        // str   r1, [r4, r0]
+02 31        // adds  r1, #2
+06 91        // str   r1, [sp, #24]
+70 47        // bx    lr
+// Default_Handler:
+00 DE        // udf   #0

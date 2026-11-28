@@ -1,0 +1,202 @@
+// The cycle counter's compare interrupt, IRQ1 (exception 17): the counter
+// raises it when COUNT reaches COMPARE (with STATUS.ENABLE set), and holds
+// it until the handler clears STATUS.MATCH (writing 1 to it). The handler
+// is a C function, IRQ1_Handler.
+//
+// Each check sets one bit of the result word at 0x20000000 if it passes:
+//   bit 0: the interrupt comes (main waits for it in a loop)
+//   bit 1: the handler runs in Handler mode, as exception 17 (it saves
+//          the IPSR it reads)
+//   bit 2: a handler that clears MATCH runs exactly once per match: no
+//          second run, however long main waits after it
+//   bit 3: the handler can set the next compare itself: three more
+//          interrupts, 300 cycles apart, each run once
+//   bit 4: with ENABLE clear, a match doesn't interrupt
+//
+// So when it halts, the word is 0x1f.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+91 00 00 00  // .word 0x00000091
+8D 00 00 00  // .word 0x0000008d
+// _start:
+0A 48        // ldr   r0, [pc, #40]
+0B 49        // ldr   r1, [pc, #44]
+0B 4A        // ldr   r2, [pc, #44]
+03 E0        // b.n   5c <_start+0x10>
+13 68        // ldr   r3, [r2, #0]
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+04 32        // adds  r2, #4
+88 42        // cmp   r0, r1
+F9 D3        // bcc.n 54 <_start+0x8>
+08 48        // ldr   r0, [pc, #32]
+09 49        // ldr   r1, [pc, #36]
+00 23        // movs  r3, #0
+01 E0        // b.n   6c <_start+0x20>
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+88 42        // cmp   r0, r1
+FB D3        // bcc.n 68 <_start+0x1c>
+00 F0 34 F8  // bl    dc <main>
+00 DE        // udf   #0
+00 00        // .short 0x0000
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+B4 01 00 00  // .word 0x000001b4
+04 00 00 20  // .word 0x20000004
+10 00 00 20  // .word 0x20000010
+// Default_Handler:
+00 DE        // udf   #0
+00 DE        // udf   #0
+// IRQ1_Handler:
+EF F3 05 82  // mrs   r2, IPSR
+0B 4B        // ldr   r3, [pc, #44]
+1A 60        // str   r2, [r3, #0]
+0B 4A        // ldr   r2, [pc, #44]
+13 68        // ldr   r3, [r2, #0]
+01 33        // adds  r3, #1
+13 60        // str   r3, [r2, #0]
+0A 4B        // ldr   r3, [pc, #40]
+1A 68        // ldr   r2, [r3, #0]
+00 2A        // cmp   r2, #0
+08 D0        // beq.n ba <IRQ1_Handler+0x2a>
+1A 68        // ldr   r2, [r3, #0]
+01 3A        // subs  r2, #1
+1A 60        // str   r2, [r3, #0]
+08 4B        // ldr   r3, [pc, #32]
+08 4A        // ldr   r2, [pc, #32]
+1B 68        // ldr   r3, [r3, #0]
+2D 33        // adds  r3, #45
+FF 33        // adds  r3, #255
+13 60        // str   r3, [r2, #0]
+03 22        // movs  r2, #3
+06 4B        // ldr   r3, [pc, #24]
+1A 60        // str   r2, [r3, #0]
+1B 68        // ldr   r3, [r3, #0]
+70 47        // bx    lr
+08 00 00 20  // .word 0x20000008
+0C 00 00 20  // .word 0x2000000c
+04 00 00 20  // .word 0x20000004
+00 20 00 40  // .word 0x40002000
+08 20 00 40  // .word 0x40002008
+0C 20 00 40  // .word 0x4000200c
+// main:
+7F B5        // push  {r0, r1, r2, r3, r4, r5, r6, lr}
+2E 48        // ldr   r0, [pc, #184]
+2E 4C        // ldr   r4, [pc, #184]
+03 68        // ldr   r3, [r0, #0]
+2E 4D        // ldr   r5, [pc, #184]
+C8 33        // adds  r3, #200
+23 60        // str   r3, [r4, #0]
+01 23        // movs  r3, #1
+2B 60        // str   r3, [r5, #0]
+FA 23        // movs  r3, #250
+2C 49        // ldr   r1, [pc, #176]
+9B 00        // lsls  r3, r3, #2
+0A 68        // ldr   r2, [r1, #0]
+00 2A        // cmp   r2, #0
+38 D1        // bne.n 16c <main+0x90>
+01 3B        // subs  r3, #1
+93 42        // cmp   r3, r2
+F9 D1        // bne.n f4 <main+0x18>
+29 4A        // ldr   r2, [pc, #164]
+12 68        // ldr   r2, [r2, #0]
+11 2A        // cmp   r2, #17
+01 D1        // bne.n 10c <main+0x30>
+0F 3A        // subs  r2, #15
+13 43        // orrs  r3, r2
+1A 00        // movs  r2, r3
+00 26        // movs  r6, #0
+01 96        // str   r6, [sp, #4]
+01 9E        // ldr   r6, [sp, #4]
+63 2E        // cmp   r6, #99
+2B DD        // ble.n 170 <main+0x94>
+0E 68        // ldr   r6, [r1, #0]
+01 2E        // cmp   r6, #1
+01 D1        // bne.n 122 <main+0x46>
+04 22        // movs  r2, #4
+1A 43        // orrs  r2, r3
+03 26        // movs  r6, #3
+21 4B        // ldr   r3, [pc, #132]
+1E 60        // str   r6, [r3, #0]
+03 68        // ldr   r3, [r0, #0]
+C8 33        // adds  r3, #200
+23 60        // str   r3, [r4, #0]
+20 4B        // ldr   r3, [pc, #128]
+0E 68        // ldr   r6, [r1, #0]
+04 2E        // cmp   r6, #4
+2E D8        // bhi.n 194 <main+0xb8>
+01 3B        // subs  r3, #1
+00 2B        // cmp   r3, #0
+F9 D1        // bne.n 130 <main+0x54>
+02 23        // movs  r3, #2
+2B 60        // str   r3, [r5, #0]
+03 68        // ldr   r3, [r0, #0]
+64 33        // adds  r3, #100
+23 60        // str   r3, [r4, #0]
+00 23        // movs  r3, #0
+03 93        // str   r3, [sp, #12]
+03 9B        // ldr   r3, [sp, #12]
+63 2B        // cmp   r3, #99
+1E DD        // ble.n 18e <main+0xb2>
+0B 68        // ldr   r3, [r1, #0]
+05 2B        // cmp   r3, #5
+04 D1        // bne.n 160 <main+0x84>
+2B 68        // ldr   r3, [r5, #0]
+9B 07        // lsls  r3, r3, #30
+01 D4        // bmi.n 160 <main+0x84>
+10 23        // movs  r3, #16
+1A 43        // orrs  r2, r3
+80 23        // movs  r3, #128
+00 20        // movs  r0, #0
+9B 05        // lsls  r3, r3, #22
+1A 60        // str   r2, [r3, #0]
+04 B0        // add   sp, #16
+70 BD        // pop   {r4, r5, r6, pc}
+01 23        // movs  r3, #1
+C7 E7        // b.n   100 <main+0x24>
+01 9E        // ldr   r6, [sp, #4]
+01 36        // adds  r6, #1
+CC E7        // b.n   110 <main+0x34>
+02 9B        // ldr   r3, [sp, #8]
+01 33        // adds  r3, #1
+02 93        // str   r3, [sp, #8]
+02 9B        // ldr   r3, [sp, #8]
+63 2B        // cmp   r3, #99
+F9 DD        // ble.n 176 <main+0x9a>
+0B 68        // ldr   r3, [r1, #0]
+05 2B        // cmp   r3, #5
+D9 D1        // bne.n 13c <main+0x60>
+03 33        // adds  r3, #3
+1A 43        // orrs  r2, r3
+D6 E7        // b.n   13c <main+0x60>
+03 9B        // ldr   r3, [sp, #12]
+01 33        // adds  r3, #1
+D9 E7        // b.n   148 <main+0x6c>
+00 23        // movs  r3, #0
+F0 E7        // b.n   17a <main+0x9e>
+00 20 00 40  // .word 0x40002000
+08 20 00 40  // .word 0x40002008
+0C 20 00 40  // .word 0x4000200c
+0C 00 00 20  // .word 0x2000000c
+08 00 00 20  // .word 0x20000008
+04 00 00 20  // .word 0x20000004
+88 13 00 00  // .word 0x00001388

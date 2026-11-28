@@ -1,0 +1,80 @@
+// Undefined instructions and BKPT: each is a HardFault (any UDF but
+// 0xde00, the halt; BKPT because no debugger is attached), with the
+// instruction itself as the stacked return address.
+//
+// The HardFault handler counts them at 0x20000000 and stores each one's
+// stacked return address at 0x20000000 + 4 * its count. After a UDF it
+// returns past the instruction: it adds its size (2, or 4 for a 32-bit
+// one, which it tells from the instruction's first halfword) to the
+// stacked return address. The program runs UDF #1, UDF #255 and UDF.W
+// #0x1234 (32-bit), with an instruction after each that must run once,
+// stores that count, and then runs BKPT #5. After a BKPT the handler
+// halts: the ARM ARM calls a breakpoint that becomes a HardFault
+// unrecoverable (§C1.5), so nothing may count on returning from one.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+A1 00 00 00  // .word 0x000000a1
+7D 00 00 00  // .word 0x0000007d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+A1 00 00 00  // .word 0x000000a1
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+A1 00 00 00  // .word 0x000000a1
+A1 00 00 00  // .word 0x000000a1
+A1 00 00 00  // .word 0x000000a1
+A1 00 00 00  // .word 0x000000a1
+A1 00 00 00  // .word 0x000000a1
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+01 21        // movs  r1, #1
+02 22        // movs  r2, #2
+03 23        // movs  r3, #3
+9C 46        // mov   ip, r3
+9E 46        // mov   lr, r3
+00 25        // movs  r5, #0
+80 42        // cmp   r0, r0
+01 DE        // udf   #1
+01 35        // adds  r5, #1
+80 42        // cmp   r0, r0
+FF DE        // udf   #255
+01 35        // adds  r5, #1
+80 42        // cmp   r0, r0
+F1 F7 34 A2  // udf.w #4660
+01 35        // adds  r5, #1
+65 61        // str   r5, [r4, #20]
+80 42        // cmp   r0, r0
+05 BE        // bkpt  0x0005
+00 DE        // udf   #0
+// HardFault_Handler:
+20 68        // ldr   r0, [r4, #0]
+01 30        // adds  r0, #1
+20 60        // str   r0, [r4, #0]
+80 00        // lsls  r0, r0, #2
+06 99        // ldr   r1, [sp, #24]
+21 50        // str   r1, [r4, r0]
+0A 88        // ldrh  r2, [r1, #0]
+13 0A        // lsrs  r3, r2, #8
+BE 2B        // cmp   r3, #190
+06 D0        // beq.n 9e <HardFault_Handler+0x22>
+D2 0A        // lsrs  r2, r2, #11
+1D 2A        // cmp   r2, #29
+00 D3        // bcc.n 98 <HardFault_Handler+0x1c>
+02 31        // adds  r1, #2
+02 31        // adds  r1, #2
+06 91        // str   r1, [sp, #24]
+70 47        // bx    lr
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

@@ -1,0 +1,234 @@
+// A benchmark: copying and filling memory, in C, with the library's
+// memcpy and memset (c/lib.c) and a struct copy (which gcc does with
+// memcpy). It fills a 64-byte buffer with a pattern, copies it twice
+// (at word and byte offsets), zeroes part of it, copies a 32-byte struct
+// back and forth, and checks a checksum of everything. It stores the
+// pass word, 0x600D600D, at 0x20000000 (0xBAD0BAD0 if a check fails).
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+// _start:
+0A 48        // ldr   r0, [pc, #40]
+0B 49        // ldr   r1, [pc, #44]
+0B 4A        // ldr   r2, [pc, #44]
+03 E0        // b.n   5c <_start+0x10>
+13 68        // ldr   r3, [r2, #0]
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+04 32        // adds  r2, #4
+88 42        // cmp   r0, r1
+F9 D3        // bcc.n 54 <_start+0x8>
+08 48        // ldr   r0, [pc, #32]
+09 49        // ldr   r1, [pc, #36]
+00 23        // movs  r3, #0
+01 E0        // b.n   6c <_start+0x20>
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+88 42        // cmp   r0, r1
+FB D3        // bcc.n 68 <_start+0x1c>
+00 F0 1E F8  // bl    b0 <main>
+00 DE        // udf   #0
+00 00        // .short 0x0000
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+10 02 00 00  // .word 0x00000210
+04 00 00 20  // .word 0x20000004
+C8 00 00 20  // .word 0x200000c8
+// Default_Handler:
+00 DE        // udf   #0
+// memcpy:
+00 23        // movs  r3, #0
+10 B5        // push  {r4, lr}
+9A 42        // cmp   r2, r3
+00 D1        // bne.n 98 <memcpy+0xa>
+10 BD        // pop   {r4, pc}
+CC 5C        // ldrb  r4, [r1, r3]
+C4 54        // strb  r4, [r0, r3]
+01 33        // adds  r3, #1
+F8 E7        // b.n   92 <memcpy+0x4>
+// memset:
+03 00        // movs  r3, r0
+82 18        // adds  r2, r0, r2
+93 42        // cmp   r3, r2
+00 D1        // bne.n aa <memset+0xa>
+70 47        // bx    lr
+19 70        // strb  r1, [r3, #0]
+01 33        // adds  r3, #1
+F9 E7        // b.n   a4 <memset+0x4>
+// main:
+F7 B5        // push  {r0, r1, r2, r4, r5, r6, r7, lr}
+5B 21        // movs  r1, #91
+00 22        // movs  r2, #0
+46 4D        // ldr   r5, [pc, #280]
+49 42        // negs  r1, r1
+D3 10        // asrs  r3, r2, #3
+53 40        // eors  r3, r2
+4B 40        // eors  r3, r1
+AB 54        // strb  r3, [r5, r2]
+01 32        // adds  r2, #1
+40 2A        // cmp   r2, #64
+F8 D1        // bne.n ba <main+0xa>
+42 4C        // ldr   r4, [pc, #264]
+29 00        // movs  r1, r5
+20 00        // movs  r0, r4
+FF F7 DE FF  // bl    8e <memcpy>
+00 23        // movs  r3, #0
+1F 21        // movs  r1, #31
+1E 00        // movs  r6, r3
+CE 41        // rors  r6, r1
+E2 5C        // ldrb  r2, [r4, r3]
+01 33        // adds  r3, #1
+56 40        // eors  r6, r2
+40 2B        // cmp   r3, #64
+F9 D1        // bne.n d8 <main+0x28>
+00 23        // movs  r3, #0
+1F 21        // movs  r1, #31
+1F 00        // movs  r7, r3
+CF 41        // rors  r7, r1
+EA 5C        // ldrb  r2, [r5, r3]
+01 33        // adds  r3, #1
+57 40        // eors  r7, r2
+40 2B        // cmp   r3, #64
+F9 D1        // bne.n ea <main+0x3a>
+32 22        // movs  r2, #50
+29 00        // movs  r1, r5
+37 48        // ldr   r0, [pc, #220]
+FF F7 C7 FF  // bl    8e <memcpy>
+00 23        // movs  r3, #0
+01 93        // str   r3, [sp, #4]
+B7 42        // cmp   r7, r6
+0D D1        // bne.n 124 <main+0x74>
+E2 78        // ldrb  r2, [r4, #3]
+2B 78        // ldrb  r3, [r5, #0]
+9A 42        // cmp   r2, r3
+09 D1        // bne.n 124 <main+0x74>
+23 00        // movs  r3, r4
+2A 00        // movs  r2, r5
+34 33        // adds  r3, #52
+31 32        // adds  r2, #49
+1B 78        // ldrb  r3, [r3, #0]
+12 78        // ldrb  r2, [r2, #0]
+9B 1A        // subs  r3, r3, r2
+5A 42        // negs  r2, r3
+5A 41        // adcs  r2, r3
+01 92        // str   r2, [sp, #4]
+10 22        // movs  r2, #16
+00 21        // movs  r1, #0
+2C 48        // ldr   r0, [pc, #176]
+FF F7 B9 FF  // bl    a0 <memset>
+01 9B        // ldr   r3, [sp, #4]
+00 2B        // cmp   r3, #0
+0E D0        // beq.n 152 <main+0xa2>
+E2 7F        // ldrb  r2, [r4, #31]
+23 7C        // ldrb  r3, [r4, #16]
+13 43        // orrs  r3, r2
+00 22        // movs  r2, #0
+DB B2        // uxtb  r3, r3
+01 92        // str   r2, [sp, #4]
+93 42        // cmp   r3, r2
+06 D1        // bne.n 152 <main+0xa2>
+63 1C        // adds  r3, r4, #1
+DB 7F        // ldrb  r3, [r3, #31]
+6A 7F        // ldrb  r2, [r5, #29]
+9B 1A        // subs  r3, r3, r2
+5A 42        // negs  r2, r3
+5A 41        // adcs  r2, r3
+01 92        // str   r2, [sp, #4]
+00 23        // movs  r3, #0
+22 4A        // ldr   r2, [pc, #136]
+9C 46        // mov   ip, r3
+13 60        // str   r3, [r2, #0]
+22 4B        // ldr   r3, [pc, #136]
+10 00        // movs  r0, r2
+53 60        // str   r3, [r2, #4]
+21 4B        // ldr   r3, [pc, #132]
+93 60        // str   r3, [r2, #8]
+21 4B        // ldr   r3, [pc, #132]
+D3 60        // str   r3, [r2, #12]
+21 4B        // ldr   r3, [pc, #132]
+13 61        // str   r3, [r2, #16]
+21 4B        // ldr   r3, [pc, #132]
+53 61        // str   r3, [r2, #20]
+21 4B        // ldr   r3, [pc, #132]
+93 61        // str   r3, [r2, #24]
+21 4B        // ldr   r3, [pc, #132]
+D3 61        // str   r3, [r2, #28]
+21 4B        // ldr   r3, [pc, #132]
+19 00        // movs  r1, r3
+E0 C8        // ldmia r0!, {r5, r6, r7}
+E0 C1        // stmia r1!, {r5, r6, r7}
+E0 C8        // ldmia r0!, {r5, r6, r7}
+E0 C1        // stmia r1!, {r5, r6, r7}
+60 C8        // ldmia r0!, {r5, r6}
+60 C1        // stmia r1!, {r5, r6}
+61 CB        // ldmia r3!, {r0, r5, r6}
+61 C2        // stmia r2!, {r0, r5, r6}
+11 00        // movs  r1, r2
+25 CB        // ldmia r3!, {r0, r2, r5}
+25 C1        // stmia r1!, {r0, r2, r5}
+05 CB        // ldmia r3!, {r0, r2}
+05 C1        // stmia r1!, {r0, r2}
+01 9B        // ldr   r3, [sp, #4]
+63 45        // cmp   r3, ip
+16 D0        // beq.n 1ca <main+0x11a>
+62 46        // mov   r2, ip
+1F 20        // movs  r0, #31
+13 00        // movs  r3, r2
+C3 41        // rors  r3, r0
+A1 5C        // ldrb  r1, [r4, r2]
+01 32        // adds  r2, #1
+4B 40        // eors  r3, r1
+44 2A        // cmp   r2, #68
+F9 D1        // bne.n 1a2 <main+0xf2>
+15 4A        // ldr   r2, [pc, #84]
+9B 18        // adds  r3, r3, r2
+5A 42        // negs  r2, r3
+53 41        // adcs  r3, r2
+14 4A        // ldr   r2, [pc, #80]
+5B 42        // negs  r3, r3
+13 40        // ands  r3, r2
+13 4A        // ldr   r2, [pc, #76]
+9B 18        // adds  r3, r3, r2
+80 22        // movs  r2, #128
+92 05        // lsls  r2, r2, #22
+00 20        // movs  r0, #0
+13 60        // str   r3, [r2, #0]
+FE BD        // pop   {r1, r2, r3, r4, r5, r6, r7, pc}
+10 4B        // ldr   r3, [pc, #64]
+F8 E7        // b.n   1c0 <main+0x110>
+C0 46        // nop
+88 00 00 20  // .word 0x20000088
+44 00 00 20  // .word 0x20000044
+47 00 00 20  // .word 0x20000047
+54 00 00 20  // .word 0x20000054
+24 00 00 20  // .word 0x20000024
+01 01 01 01  // .word 0x01010101
+02 02 02 02  // .word 0x02020202
+03 03 03 03  // .word 0x03030303
+04 04 04 04  // .word 0x04040404
+05 05 05 05  // .word 0x05050505
+06 06 06 06  // .word 0x06060606
+07 07 07 07  // .word 0x07070707
+04 00 00 20  // .word 0x20000004
+EC F8 92 F9  // .word 0xf992f8ec
+3D A5 3C A5  // .word 0xa53ca53d
+D0 BA D0 BA  // .word 0xbad0bad0

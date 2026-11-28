@@ -1,0 +1,45 @@
+// Subtraction and comparison: SUBS (register), CMP (register), and
+// CMN (register), with positive and negative results, then halt.
+//
+// CMP and CMN only set the flags; they don't write a register. Nothing
+// touches memory, so DMEM is untouched (all X) when it halts.
+//
+// When it halts: r0 = 0xa (10), r1 = 0x3, r2 = 0x7, r3 = 0xfffffff9 (-7),
+// r4 = 0xfffffffc (-4), r5 = 0xfffffff9 (-7); NZCV = 1010.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+65 00 00 00  // .word 0x00000065
+65 00 00 00  // .word 0x00000065
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+65 00 00 00  // .word 0x00000065
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+65 00 00 00  // .word 0x00000065
+65 00 00 00  // .word 0x00000065
+65 00 00 00  // .word 0x00000065
+65 00 00 00  // .word 0x00000065
+65 00 00 00  // .word 0x00000065
+// __program_start:
+0A 20        // movs  r0, #10
+03 21        // movs  r1, #3
+42 1A        // subs  r2, r0, r1
+0B 1A        // subs  r3, r1, r0
+88 42        // cmp   r0, r1
+81 42        // cmp   r1, r0
+80 42        // cmp   r0, r0
+D8 42        // cmn   r0, r3
+C9 42        // cmn   r1, r1
+CC 43        // mvns  r4, r1
+65 1A        // subs  r5, r4, r1
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

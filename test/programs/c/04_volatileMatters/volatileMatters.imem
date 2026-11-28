@@ -1,0 +1,122 @@
+// What `volatile` does, timed. Runs the same loop (add 0 + 1 + ... + 99)
+// twice: once on an ordinary variable, and once on a word of SRAM
+// (0x20000100) through a volatile pointer, timing each with COUNT
+// (0x40002000).
+//
+// The compiler knows the ordinary loop's answer (4950) without running
+// it, so it doesn't: that "loop" takes no time at all. The volatile one
+// must load and store the SRAM word every iteration, as written, so it
+// takes at least 100 cycles.
+//
+// Each check stores one word to SRAM: 1 if it passed, 0 if it failed.
+//   0x20000000: the ordinary loop's sum is 4950
+//   0x20000004: ... and it took less than 64 cycles (it was optimized away)
+//   0x20000008: the volatile loop's sum is 4950
+//   0x2000000c: ... and it took at least 100 cycles
+//
+// When it halts, those four words are 1, and the volatile sum is left in
+// SRAM: 0x20000100 holds 4950 (0x00001356).
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+// _start:
+0A 48        // ldr   r0, [pc, #40]
+0B 49        // ldr   r1, [pc, #44]
+0B 4A        // ldr   r2, [pc, #44]
+03 E0        // b.n   5c <_start+0x10>
+13 68        // ldr   r3, [r2, #0]
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+04 32        // adds  r2, #4
+88 42        // cmp   r0, r1
+F9 D3        // bcc.n 54 <_start+0x8>
+08 48        // ldr   r0, [pc, #32]
+09 49        // ldr   r1, [pc, #36]
+00 23        // movs  r3, #0
+01 E0        // b.n   6c <_start+0x20>
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+88 42        // cmp   r0, r1
+FB D3        // bcc.n 68 <_start+0x1c>
+00 F0 0E F8  // bl    90 <main>
+00 DE        // udf   #0
+00 00        // .short 0x0000
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+04 01 00 00  // .word 0x00000104
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+// Default_Handler:
+00 DE        // udf   #0
+00 DE        // udf   #0
+// main:
+00 23        // movs  r3, #0
+15 4A        // ldr   r2, [pc, #84]
+15 48        // ldr   r0, [pc, #84]
+30 B5        // push  {r4, r5, lr}
+13 60        // str   r3, [r2, #0]
+02 68        // ldr   r2, [r0, #0]
+04 68        // ldr   r4, [r0, #0]
+01 68        // ldr   r1, [r0, #0]
+A4 1A        // subs  r4, r4, r2
+13 4A        // ldr   r2, [pc, #76]
+13 60        // str   r3, [r2, #0]
+15 68        // ldr   r5, [r2, #0]
+ED 18        // adds  r5, r5, r3
+01 33        // adds  r3, #1
+15 60        // str   r5, [r2, #0]
+64 2B        // cmp   r3, #100
+F9 D1        // bne.n a6 <main+0x16>
+80 23        // movs  r3, #128
+01 25        // movs  r5, #1
+9B 05        // lsls  r3, r3, #22
+00 68        // ldr   r0, [r0, #0]
+1D 60        // str   r5, [r3, #0]
+00 23        // movs  r3, #0
+3E 35        // adds  r5, #62
+A5 42        // cmp   r5, r4
+5B 41        // adcs  r3, r3
+0B 4C        // ldr   r4, [pc, #44]
+41 1A        // subs  r1, r0, r1
+23 60        // str   r3, [r4, #0]
+13 68        // ldr   r3, [r2, #0]
+0A 4A        // ldr   r2, [pc, #40]
+9B 18        // adds  r3, r3, r2
+5A 42        // negs  r2, r3
+53 41        // adcs  r3, r2
+09 4A        // ldr   r2, [pc, #36]
+13 60        // str   r3, [r2, #0]
+63 23        // movs  r3, #99
+8B 42        // cmp   r3, r1
+9B 41        // sbcs  r3, r3
+08 4A        // ldr   r2, [pc, #32]
+5B 42        // negs  r3, r3
+13 60        // str   r3, [r2, #0]
+30 BD        // pop   {r4, r5, pc}
+C0 46        // nop
+04 20 00 40  // .word 0x40002004
+00 20 00 40  // .word 0x40002000
+00 01 00 20  // .word 0x20000100
+04 00 00 20  // .word 0x20000004
+AA EC FF FF  // .word 0xffffecaa
+08 00 00 20  // .word 0x20000008
+0C 00 00 20  // .word 0x2000000c

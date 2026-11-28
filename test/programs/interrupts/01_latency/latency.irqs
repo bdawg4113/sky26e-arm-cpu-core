@@ -1,0 +1,40 @@
+// IRQ0 rises at every point of the loop (at 0x5c, `loop`): every other time
+// around (so the handler is done before the next one), 0 to 35 cycles after
+// the loop's first instruction, which covers the whole loop (about 33 cycles
+// on our baseline core). Each is a one-cycle pulse.
+irq0 at pc 0x0000005c nth 2 delay 0
+irq0 at pc 0x0000005c nth 4 delay 1
+irq0 at pc 0x0000005c nth 6 delay 2
+irq0 at pc 0x0000005c nth 8 delay 3
+irq0 at pc 0x0000005c nth 10 delay 4
+irq0 at pc 0x0000005c nth 12 delay 5
+irq0 at pc 0x0000005c nth 14 delay 6
+irq0 at pc 0x0000005c nth 16 delay 7
+irq0 at pc 0x0000005c nth 18 delay 8
+irq0 at pc 0x0000005c nth 20 delay 9
+irq0 at pc 0x0000005c nth 22 delay 10
+irq0 at pc 0x0000005c nth 24 delay 11
+irq0 at pc 0x0000005c nth 26 delay 12
+irq0 at pc 0x0000005c nth 28 delay 13
+irq0 at pc 0x0000005c nth 30 delay 14
+irq0 at pc 0x0000005c nth 32 delay 15
+irq0 at pc 0x0000005c nth 34 delay 16
+irq0 at pc 0x0000005c nth 36 delay 17
+irq0 at pc 0x0000005c nth 38 delay 18
+irq0 at pc 0x0000005c nth 40 delay 19
+irq0 at pc 0x0000005c nth 42 delay 20
+irq0 at pc 0x0000005c nth 44 delay 21
+irq0 at pc 0x0000005c nth 46 delay 22
+irq0 at pc 0x0000005c nth 48 delay 23
+irq0 at pc 0x0000005c nth 50 delay 24
+irq0 at pc 0x0000005c nth 52 delay 25
+irq0 at pc 0x0000005c nth 54 delay 26
+irq0 at pc 0x0000005c nth 56 delay 27
+irq0 at pc 0x0000005c nth 58 delay 28
+irq0 at pc 0x0000005c nth 60 delay 29
+irq0 at pc 0x0000005c nth 62 delay 30
+irq0 at pc 0x0000005c nth 64 delay 31
+irq0 at pc 0x0000005c nth 66 delay 32
+irq0 at pc 0x0000005c nth 68 delay 33
+irq0 at pc 0x0000005c nth 70 delay 34
+irq0 at pc 0x0000005c nth 72 delay 35

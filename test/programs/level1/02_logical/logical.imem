@@ -1,0 +1,46 @@
+// Logical operations: ANDS, ORRS, EORS, BICS, MVNS, then halt.
+//
+// r1 = 0x3c; each operation runs on its own register, loaded with 0xf0
+// first, so its result is left there. Nothing touches memory, so DMEM is
+// untouched (all X) when it halts.
+//
+// When it halts: r1 = 0x3c, r2 = 0x30 (AND), r3 = 0xfc (ORR),
+// r4 = 0xcc (EOR), r5 = 0xc0 (BIC), r6 = 0xffffffc3 (MVN of r1),
+// r7 = 0x3c (MVN of r6).
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+65 00 00 00  // .word 0x00000065
+65 00 00 00  // .word 0x00000065
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+65 00 00 00  // .word 0x00000065
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+65 00 00 00  // .word 0x00000065
+65 00 00 00  // .word 0x00000065
+65 00 00 00  // .word 0x00000065
+65 00 00 00  // .word 0x00000065
+65 00 00 00  // .word 0x00000065
+// __program_start:
+3C 21        // movs  r1, #60
+F0 22        // movs  r2, #240
+0A 40        // ands  r2, r1
+F0 23        // movs  r3, #240
+0B 43        // orrs  r3, r1
+F0 24        // movs  r4, #240
+4C 40        // eors  r4, r1
+F0 25        // movs  r5, #240
+8D 43        // bics  r5, r1
+CE 43        // mvns  r6, r1
+F7 43        // mvns  r7, r6
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

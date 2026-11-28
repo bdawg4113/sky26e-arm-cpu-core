@@ -1,0 +1,117 @@
+// Back-to-back reads of the cycle counter. Clears the counter, then reads
+// COUNT (0x40002000) six times in a row. The counter goes up by one every
+// cycle, and every read takes at least a cycle, so each read must be
+// larger than the one before it. They can't be far apart either: nothing
+// runs between the reads but the loads themselves.
+//
+// Each check stores one word to SRAM: 1 if it passed, 0 if it failed.
+//   0x20000000 to 0x20000010: read i+1 is larger than read i (i = 0 to 4)
+//   0x20000014: the last read is less than 64 * 6 cycles after the first
+//
+// So when it halts, all six words are 1.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+// _start:
+0A 48        // ldr   r0, [pc, #40]
+0B 49        // ldr   r1, [pc, #44]
+0B 4A        // ldr   r2, [pc, #44]
+03 E0        // b.n   5c <_start+0x10>
+13 68        // ldr   r3, [r2, #0]
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+04 32        // adds  r2, #4
+88 42        // cmp   r0, r1
+F9 D3        // bcc.n 54 <_start+0x8>
+08 48        // ldr   r0, [pc, #32]
+09 49        // ldr   r1, [pc, #36]
+00 23        // movs  r3, #0
+01 E0        // b.n   6c <_start+0x20>
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+88 42        // cmp   r0, r1
+FB D3        // bcc.n 68 <_start+0x1c>
+00 F0 0E F8  // bl    90 <main>
+00 DE        // udf   #0
+00 00        // .short 0x0000
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+08 01 00 00  // .word 0x00000108
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+// Default_Handler:
+00 DE        // udf   #0
+00 DE        // udf   #0
+// main:
+00 22        // movs  r2, #0
+16 4B        // ldr   r3, [pc, #88]
+F0 B5        // push  {r4, r5, r6, r7, lr}
+1A 60        // str   r2, [r3, #0]
+15 4B        // ldr   r3, [pc, #84]
+80 27        // movs  r7, #128
+1C 68        // ldr   r4, [r3, #0]
+1D 68        // ldr   r5, [r3, #0]
+18 68        // ldr   r0, [r3, #0]
+AC 42        // cmp   r4, r5
+B6 41        // sbcs  r6, r6
+19 68        // ldr   r1, [r3, #0]
+85 42        // cmp   r5, r0
+AD 41        // sbcs  r5, r5
+1A 68        // ldr   r2, [r3, #0]
+88 42        // cmp   r0, r1
+80 41        // sbcs  r0, r0
+1B 68        // ldr   r3, [r3, #0]
+91 42        // cmp   r1, r2
+89 41        // sbcs  r1, r1
+9A 42        // cmp   r2, r3
+92 41        // sbcs  r2, r2
+BF 05        // lsls  r7, r7, #22
+76 42        // negs  r6, r6
+3E 60        // str   r6, [r7, #0]
+0C 4E        // ldr   r6, [pc, #48]
+6D 42        // negs  r5, r5
+35 60        // str   r5, [r6, #0]
+0B 4D        // ldr   r5, [pc, #44]
+40 42        // negs  r0, r0
+28 60        // str   r0, [r5, #0]
+0B 48        // ldr   r0, [pc, #44]
+49 42        // negs  r1, r1
+01 60        // str   r1, [r0, #0]
+0A 49        // ldr   r1, [pc, #40]
+52 42        // negs  r2, r2
+0A 60        // str   r2, [r1, #0]
+C0 22        // movs  r2, #192
+1B 1B        // subs  r3, r3, r4
+52 00        // lsls  r2, r2, #1
+93 42        // cmp   r3, r2
+9B 41        // sbcs  r3, r3
+07 4A        // ldr   r2, [pc, #28]
+5B 42        // negs  r3, r3
+13 60        // str   r3, [r2, #0]
+F0 BD        // pop   {r4, r5, r6, r7, pc}
+04 20 00 40  // .word 0x40002004
+00 20 00 40  // .word 0x40002000
+04 00 00 20  // .word 0x20000004
+08 00 00 20  // .word 0x20000008
+0C 00 00 20  // .word 0x2000000c
+10 00 00 20  // .word 0x20000010
+14 00 00 20  // .word 0x20000014

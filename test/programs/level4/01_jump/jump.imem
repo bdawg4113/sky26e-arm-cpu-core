@@ -1,0 +1,55 @@
+// Unconditional branches: B. Jumps forward over code that must not run,
+// back, then forward to the end, storing a value at each stop, so DMEM
+// shows which code ran. (If skipped code runs, 0xee shows up in DMEM.)
+//
+// r0 holds the DMEM base address, 0x20000000.
+//
+// When it halts, DMEM holds these words:
+//   0x20000000: 0x00000001  (first stop)
+//   0x20000004: 0x00000002  (second stop, after a jump forward)
+//   0x20000008: 0x00000003  (third stop, after a jump back)
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+6F 00 00 00  // .word 0x0000006f
+6F 00 00 00  // .word 0x0000006f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+6F 00 00 00  // .word 0x0000006f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+6F 00 00 00  // .word 0x0000006f
+6F 00 00 00  // .word 0x0000006f
+6F 00 00 00  // .word 0x0000006f
+6F 00 00 00  // .word 0x0000006f
+6F 00 00 00  // .word 0x0000006f
+// __program_start:
+20 20        // movs  r0, #32
+18 21        // movs  r1, #24
+88 40        // lsls  r0, r1
+01 21        // movs  r1, #1
+01 60        // str   r1, [r0, #0]
+04 E0        // b.n   62 <second>
+EE 21        // movs  r1, #238
+01 60        // str   r1, [r0, #0]
+// third:
+03 21        // movs  r1, #3
+81 60        // str   r1, [r0, #8]
+04 E0        // b.n   6c <done>
+// second:
+02 21        // movs  r1, #2
+41 60        // str   r1, [r0, #4]
+F9 E7        // b.n   5c <third>
+EE 21        // movs  r1, #238
+41 60        // str   r1, [r0, #4]
+// done:
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

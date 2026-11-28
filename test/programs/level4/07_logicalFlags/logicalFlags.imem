@@ -1,0 +1,319 @@
+// Every logical operation (ANDS, ORRS, EORS, BICS, MVNS, TST), with
+// the edge cases:
+//
+//   - they set N and Z, and leave C and V alone, whether those are 1 or 0;
+//   - Rd == Rm (e.g. EORS r5, r5 is always 0);
+//   - TST sets flags but doesn't write a register.
+//
+// After each instruction whose flags it checks, a probe tests every flag
+// (BMI, BEQ, BCS, BVS), each branching over a NOP, so the NOP runs only if
+// that flag is clear. The PCs your core runs show the flags: a wrong flag
+// runs a different set of NOPs. A probe's first branch comes right after
+// the instruction that set the flags, so it needs the new flags at once.
+//
+// Uses only level 0, ADDS, the logical operations, and conditional branches.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+7D 02 00 00  // .word 0x0000027d
+7D 02 00 00  // .word 0x0000027d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+7D 02 00 00  // .word 0x0000027d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+7D 02 00 00  // .word 0x0000027d
+7D 02 00 00  // .word 0x0000027d
+7D 02 00 00  // .word 0x0000027d
+7D 02 00 00  // .word 0x0000027d
+7D 02 00 00  // .word 0x0000027d
+// __program_start:
+80 20        // movs  r0, #128
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 18        // adds  r0, r0, r0
+00 D4        // bmi.n 82 <__program_start+0x36>
+00 BF        // nop
+00 D0        // beq.n 86 <__program_start+0x3a>
+00 BF        // nop
+00 D2        // bcs.n 8a <__program_start+0x3e>
+00 BF        // nop
+00 D6        // bvs.n 8e <__program_start+0x42>
+00 BF        // nop
+C1 43        // mvns  r1, r0
+00 D4        // bmi.n 94 <__program_start+0x48>
+00 BF        // nop
+00 D0        // beq.n 98 <__program_start+0x4c>
+00 BF        // nop
+00 D2        // bcs.n 9c <__program_start+0x50>
+00 BF        // nop
+00 D6        // bvs.n a0 <__program_start+0x54>
+00 BF        // nop
+00 22        // movs  r2, #0
+00 D4        // bmi.n a6 <__program_start+0x5a>
+00 BF        // nop
+00 D0        // beq.n aa <__program_start+0x5e>
+00 BF        // nop
+00 D2        // bcs.n ae <__program_start+0x62>
+00 BF        // nop
+00 D6        // bvs.n b2 <__program_start+0x66>
+00 BF        // nop
+D3 43        // mvns  r3, r2
+00 D4        // bmi.n b8 <__program_start+0x6c>
+00 BF        // nop
+00 D0        // beq.n bc <__program_start+0x70>
+00 BF        // nop
+00 D2        // bcs.n c0 <__program_start+0x74>
+00 BF        // nop
+00 D6        // bvs.n c4 <__program_start+0x78>
+00 BF        // nop
+04 18        // adds  r4, r0, r0
+00 D4        // bmi.n ca <__program_start+0x7e>
+00 BF        // nop
+00 D0        // beq.n ce <__program_start+0x82>
+00 BF        // nop
+00 D2        // bcs.n d2 <__program_start+0x86>
+00 BF        // nop
+00 D6        // bvs.n d6 <__program_start+0x8a>
+00 BF        // nop
+00 25        // movs  r5, #0
+1D 43        // orrs  r5, r3
+00 D4        // bmi.n de <__program_start+0x92>
+00 BF        // nop
+00 D0        // beq.n e2 <__program_start+0x96>
+00 BF        // nop
+00 D2        // bcs.n e6 <__program_start+0x9a>
+00 BF        // nop
+00 D6        // bvs.n ea <__program_start+0x9e>
+00 BF        // nop
+05 40        // ands  r5, r0
+00 D4        // bmi.n f0 <__program_start+0xa4>
+00 BF        // nop
+00 D0        // beq.n f4 <__program_start+0xa8>
+00 BF        // nop
+00 D2        // bcs.n f8 <__program_start+0xac>
+00 BF        // nop
+00 D6        // bvs.n fc <__program_start+0xb0>
+00 BF        // nop
+0D 40        // ands  r5, r1
+00 D4        // bmi.n 102 <__program_start+0xb6>
+00 BF        // nop
+00 D0        // beq.n 106 <__program_start+0xba>
+00 BF        // nop
+00 D2        // bcs.n 10a <__program_start+0xbe>
+00 BF        // nop
+00 D6        // bvs.n 10e <__program_start+0xc2>
+00 BF        // nop
+0D 43        // orrs  r5, r1
+00 D4        // bmi.n 114 <__program_start+0xc8>
+00 BF        // nop
+00 D0        // beq.n 118 <__program_start+0xcc>
+00 BF        // nop
+00 D2        // bcs.n 11c <__program_start+0xd0>
+00 BF        // nop
+00 D6        // bvs.n 120 <__program_start+0xd4>
+00 BF        // nop
+2D 43        // orrs  r5, r5
+00 D4        // bmi.n 126 <__program_start+0xda>
+00 BF        // nop
+00 D0        // beq.n 12a <__program_start+0xde>
+00 BF        // nop
+00 D2        // bcs.n 12e <__program_start+0xe2>
+00 BF        // nop
+00 D6        // bvs.n 132 <__program_start+0xe6>
+00 BF        // nop
+5D 40        // eors  r5, r3
+00 D4        // bmi.n 138 <__program_start+0xec>
+00 BF        // nop
+00 D0        // beq.n 13c <__program_start+0xf0>
+00 BF        // nop
+00 D2        // bcs.n 140 <__program_start+0xf4>
+00 BF        // nop
+00 D6        // bvs.n 144 <__program_start+0xf8>
+00 BF        // nop
+6D 40        // eors  r5, r5
+00 D4        // bmi.n 14a <__program_start+0xfe>
+00 BF        // nop
+00 D0        // beq.n 14e <__program_start+0x102>
+00 BF        // nop
+00 D2        // bcs.n 152 <__program_start+0x106>
+00 BF        // nop
+00 D6        // bvs.n 156 <__program_start+0x10a>
+00 BF        // nop
+00 26        // movs  r6, #0
+1E 43        // orrs  r6, r3
+8E 43        // bics  r6, r1
+00 D4        // bmi.n 160 <__program_start+0x114>
+00 BF        // nop
+00 D0        // beq.n 164 <__program_start+0x118>
+00 BF        // nop
+00 D2        // bcs.n 168 <__program_start+0x11c>
+00 BF        // nop
+00 D6        // bvs.n 16c <__program_start+0x120>
+00 BF        // nop
+B6 43        // bics  r6, r6
+00 D4        // bmi.n 172 <__program_start+0x126>
+00 BF        // nop
+00 D0        // beq.n 176 <__program_start+0x12a>
+00 BF        // nop
+00 D2        // bcs.n 17a <__program_start+0x12e>
+00 BF        // nop
+00 D6        // bvs.n 17e <__program_start+0x132>
+00 BF        // nop
+D7 43        // mvns  r7, r2
+00 D4        // bmi.n 184 <__program_start+0x138>
+00 BF        // nop
+00 D0        // beq.n 188 <__program_start+0x13c>
+00 BF        // nop
+00 D2        // bcs.n 18c <__program_start+0x140>
+00 BF        // nop
+00 D6        // bvs.n 190 <__program_start+0x144>
+00 BF        // nop
+FF 43        // mvns  r7, r7
+00 D4        // bmi.n 196 <__program_start+0x14a>
+00 BF        // nop
+00 D0        // beq.n 19a <__program_start+0x14e>
+00 BF        // nop
+00 D2        // bcs.n 19e <__program_start+0x152>
+00 BF        // nop
+00 D6        // bvs.n 1a2 <__program_start+0x156>
+00 BF        // nop
+00 25        // movs  r5, #0
+00 D4        // bmi.n 1a8 <__program_start+0x15c>
+00 BF        // nop
+00 D0        // beq.n 1ac <__program_start+0x160>
+00 BF        // nop
+00 D2        // bcs.n 1b0 <__program_start+0x164>
+00 BF        // nop
+00 D6        // bvs.n 1b4 <__program_start+0x168>
+00 BF        // nop
+FF 25        // movs  r5, #255
+00 D4        // bmi.n 1ba <__program_start+0x16e>
+00 BF        // nop
+00 D0        // beq.n 1be <__program_start+0x172>
+00 BF        // nop
+00 D2        // bcs.n 1c2 <__program_start+0x176>
+00 BF        // nop
+00 D6        // bvs.n 1c6 <__program_start+0x17a>
+00 BF        // nop
+08 42        // tst   r0, r1
+00 D4        // bmi.n 1cc <__program_start+0x180>
+00 BF        // nop
+00 D0        // beq.n 1d0 <__program_start+0x184>
+00 BF        // nop
+00 D2        // bcs.n 1d4 <__program_start+0x188>
+00 BF        // nop
+00 D6        // bvs.n 1d8 <__program_start+0x18c>
+00 BF        // nop
+03 42        // tst   r3, r0
+00 D4        // bmi.n 1de <__program_start+0x192>
+00 BF        // nop
+00 D0        // beq.n 1e2 <__program_start+0x196>
+00 BF        // nop
+00 D2        // bcs.n 1e6 <__program_start+0x19a>
+00 BF        // nop
+00 D6        // bvs.n 1ea <__program_start+0x19e>
+00 BF        // nop
+1B 42        // tst   r3, r3
+00 D4        // bmi.n 1f0 <__program_start+0x1a4>
+00 BF        // nop
+00 D0        // beq.n 1f4 <__program_start+0x1a8>
+00 BF        // nop
+00 D2        // bcs.n 1f8 <__program_start+0x1ac>
+00 BF        // nop
+00 D6        // bvs.n 1fc <__program_start+0x1b0>
+00 BF        // nop
+94 18        // adds  r4, r2, r2
+00 D4        // bmi.n 202 <__program_start+0x1b6>
+00 BF        // nop
+00 D0        // beq.n 206 <__program_start+0x1ba>
+00 BF        // nop
+00 D2        // bcs.n 20a <__program_start+0x1be>
+00 BF        // nop
+00 D6        // bvs.n 20e <__program_start+0x1c2>
+00 BF        // nop
+D4 43        // mvns  r4, r2
+00 D4        // bmi.n 214 <__program_start+0x1c8>
+00 BF        // nop
+00 D0        // beq.n 218 <__program_start+0x1cc>
+00 BF        // nop
+00 D2        // bcs.n 21c <__program_start+0x1d0>
+00 BF        // nop
+00 D6        // bvs.n 220 <__program_start+0x1d4>
+00 BF        // nop
+0C 40        // ands  r4, r1
+00 D4        // bmi.n 226 <__program_start+0x1da>
+00 BF        // nop
+00 D0        // beq.n 22a <__program_start+0x1de>
+00 BF        // nop
+00 D2        // bcs.n 22e <__program_start+0x1e2>
+00 BF        // nop
+00 D6        // bvs.n 232 <__program_start+0x1e6>
+00 BF        // nop
+5C 40        // eors  r4, r3
+00 D4        // bmi.n 238 <__program_start+0x1ec>
+00 BF        // nop
+00 D0        // beq.n 23c <__program_start+0x1f0>
+00 BF        // nop
+00 D2        // bcs.n 240 <__program_start+0x1f4>
+00 BF        // nop
+00 D6        // bvs.n 244 <__program_start+0x1f8>
+00 BF        // nop
+0C 42        // tst   r4, r1
+00 D4        // bmi.n 24a <__program_start+0x1fe>
+00 BF        // nop
+00 D0        // beq.n 24e <__program_start+0x202>
+00 BF        // nop
+00 D2        // bcs.n 252 <__program_start+0x206>
+00 BF        // nop
+00 D6        // bvs.n 256 <__program_start+0x20a>
+00 BF        // nop
+14 43        // orrs  r4, r2
+00 D4        // bmi.n 25c <__program_start+0x210>
+00 BF        // nop
+00 D0        // beq.n 260 <__program_start+0x214>
+00 BF        // nop
+00 D2        // bcs.n 264 <__program_start+0x218>
+00 BF        // nop
+00 D6        // bvs.n 268 <__program_start+0x21c>
+00 BF        // nop
+84 43        // bics  r4, r0
+00 D4        // bmi.n 26e <__program_start+0x222>
+00 BF        // nop
+00 D0        // beq.n 272 <__program_start+0x226>
+00 BF        // nop
+00 D2        // bcs.n 276 <__program_start+0x22a>
+00 BF        // nop
+00 D6        // bvs.n 27a <__program_start+0x22e>
+00 BF        // nop
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

@@ -1,0 +1,86 @@
+// SVC: a supervisor call, and the return from its handler.
+//
+// The program sets r0-r3 and r12, then runs `svc #7`. The handler adds
+// the caller's r1 and r2 into r0's slot in the stacked frame (so the
+// caller sees the sum in r0 after the return), clobbers r1-r3 and r12
+// (the return puts them back from the frame), and stores two words of
+// the frame where r6 points: the return address (the instruction after
+// the SVC) and the xPSR (the flags, the T bit, IPSR 0 for Thread mode).
+// It returns with `bx lr`, LR being EXC_RETURN 0xFFFFFFF9 (Thread mode,
+// main stack). Then the program stores r0 (the sum), r1-r3, r12, and
+// SP, which is back where it was.
+//
+// A second SVC runs with SP = 0x200003FC, not a multiple of 8, so its
+// frame is aligned down to 0x200003D8 (and the stacked xPSR's bit 9 says
+// so), and the return moves SP back to 0x200003FC.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+A7 00 00 00  // .word 0x000000a7
+A7 00 00 00  // .word 0x000000a7
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+A7 00 00 00  // .word 0x000000a7
+A7 00 00 00  // .word 0x000000a7
+A7 00 00 00  // .word 0x000000a7
+A7 00 00 00  // .word 0x000000a7
+A7 00 00 00  // .word 0x000000a7
+// __program_start:
+20 20        // movs  r0, #32
+00 06        // lsls  r0, r0, #24
+04 46        // mov   r4, r0
+E6 1D        // adds  r6, r4, #7
+19 36        // adds  r6, #25
+0A 20        // movs  r0, #10
+14 21        // movs  r1, #20
+1E 22        // movs  r2, #30
+28 23        // movs  r3, #40
+32 25        // movs  r5, #50
+AC 46        // mov   ip, r5
+AE 46        // mov   lr, r5
+AD 42        // cmp   r5, r5
+07 DF        // svc   7
+20 60        // str   r0, [r4, #0]
+61 60        // str   r1, [r4, #4]
+A2 60        // str   r2, [r4, #8]
+E3 60        // str   r3, [r4, #12]
+65 46        // mov   r5, ip
+25 61        // str   r5, [r4, #16]
+6D 46        // mov   r5, sp
+65 61        // str   r5, [r4, #20]
+08 36        // adds  r6, #8
+81 B0        // sub   sp, #4
+01 20        // movs  r0, #1
+02 21        // movs  r1, #2
+07 DF        // svc   7
+A0 61        // str   r0, [r4, #24]
+6D 46        // mov   r5, sp
+E5 61        // str   r5, [r4, #28]
+01 B0        // add   sp, #4
+00 DE        // udf   #0
+// SVC_Handler:
+01 99        // ldr   r1, [sp, #4]
+02 9A        // ldr   r2, [sp, #8]
+89 18        // adds  r1, r1, r2
+00 91        // str   r1, [sp, #0]
+06 9B        // ldr   r3, [sp, #24]
+33 60        // str   r3, [r6, #0]
+07 9B        // ldr   r3, [sp, #28]
+73 60        // str   r3, [r6, #4]
+11 21        // movs  r1, #17
+22 22        // movs  r2, #34
+33 23        // movs  r3, #51
+9C 46        // mov   ip, r3
+70 47        // bx    lr
+// Default_Handler:
+00 DE        // udf   #0

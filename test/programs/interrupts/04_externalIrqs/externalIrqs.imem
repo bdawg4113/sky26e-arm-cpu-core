@@ -1,0 +1,79 @@
+// The external interrupts from the testbench, IRQ0 and IRQ2 (top_level's
+// irq0 and irq2; externalIrqs.irqs says when): each takes its own
+// exception (16 and 18) and handler.
+//
+//   1. IRQ2, a one-cycle pulse: its handler runs once.
+//   2. IRQ0, a one-cycle pulse: its handler runs once.
+//   3. IRQ0 held at 1 until its handler has started (a level line that
+//      the handler "clears"): the handler runs once, since the line is
+//      down again before the handler returns.
+//
+// Each handler adds its number (0 or 2) to a log: the count at
+// 0x20000000, then the numbers, a word each, from 0x20000004. The program
+// waits for each in a spin loop.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+99 00 00 00  // .word 0x00000099
+99 00 00 00  // .word 0x00000099
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+99 00 00 00  // .word 0x00000099
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+99 00 00 00  // .word 0x00000099
+99 00 00 00  // .word 0x00000099
+85 00 00 00  // .word 0x00000085
+99 00 00 00  // .word 0x00000099
+8F 00 00 00  // .word 0x0000008f
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+00 25        // movs  r5, #0
+// first:
+01 25        // movs  r5, #1
+00 F0 07 F8  // bl    6a <wait>
+// second:
+02 25        // movs  r5, #2
+00 F0 04 F8  // bl    6a <wait>
+// third:
+03 25        // movs  r5, #3
+00 F0 01 F8  // bl    6a <wait>
+00 DE        // udf   #0
+// wait:
+C8 26        // movs  r6, #200
+20 68        // ldr   r0, [r4, #0]
+A8 42        // cmp   r0, r5
+01 D0        // beq.n 76 <wait+0xc>
+01 3E        // subs  r6, #1
+FA D1        // bne.n 6c <wait+0x2>
+70 47        // bx    lr
+// log:
+20 68        // ldr   r0, [r4, #0]
+01 30        // adds  r0, #1
+20 60        // str   r0, [r4, #0]
+80 00        // lsls  r0, r0, #2
+21 50        // str   r1, [r4, r0]
+70 47        // bx    lr
+// IRQ0_Handler:
+00 21        // movs  r1, #0
+// irq0_started:
+00 B5        // push  {lr}
+FF F7 F6 FF  // bl    78 <log>
+00 BD        // pop   {pc}
+// IRQ2_Handler:
+02 21        // movs  r1, #2
+00 B5        // push  {lr}
+FF F7 F1 FF  // bl    78 <log>
+00 BD        // pop   {pc}
+// Default_Handler:
+00 DE        // udf   #0

@@ -1,0 +1,93 @@
+// A benchmark: a loop of system calls, so exception entry and return
+// dominate. Three services, chosen by SVC's immediate, which the handler
+// reads from the SVC instruction itself (at the stacked return address
+// - 2); the arguments are the caller's r0 and r1, from the stacked frame,
+// and the result goes back in its r0 there:
+//
+//   svc #0   r0 = r0 + r1
+//   svc #1   r0 = the larger of r0 and r1 (unsigned)
+//   svc #2   r0 = (r0 rotated left by 1) XOR r1
+//
+// 16 times around, each of the three on its own running value, with r1
+// the loop count: 48 calls. The three results go to 0x20000004,
+// 0x20000008 and 0x2000000c.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+B1 00 00 00  // .word 0x000000b1
+B1 00 00 00  // .word 0x000000b1
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+89 00 00 00  // .word 0x00000089
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+B1 00 00 00  // .word 0x000000b1
+B1 00 00 00  // .word 0x000000b1
+B1 00 00 00  // .word 0x000000b1
+B1 00 00 00  // .word 0x000000b1
+B1 00 00 00  // .word 0x000000b1
+// __program_start:
+00 20        // movs  r0, #0
+00 21        // movs  r1, #0
+00 22        // movs  r2, #0
+00 23        // movs  r3, #0
+9C 46        // mov   ip, r3
+9E 46        // mov   lr, r3
+00 24        // movs  r4, #0
+00 25        // movs  r5, #0
+01 27        // movs  r7, #1
+01 26        // movs  r6, #1
+B6 42        // cmp   r6, r6
+// loop:
+31 46        // mov   r1, r6
+20 46        // mov   r0, r4
+00 DF        // svc   0
+04 46        // mov   r4, r0
+28 46        // mov   r0, r5
+01 DF        // svc   1
+05 46        // mov   r5, r0
+38 46        // mov   r0, r7
+02 DF        // svc   2
+07 46        // mov   r7, r0
+01 36        // adds  r6, #1
+10 2E        // cmp   r6, #16
+F2 D9        // bls.n 62 <loop>
+20 20        // movs  r0, #32
+00 06        // lsls  r0, r0, #24
+44 60        // str   r4, [r0, #4]
+85 60        // str   r5, [r0, #8]
+C7 60        // str   r7, [r0, #12]
+00 DE        // udf   #0
+// SVC_Handler:
+06 9A        // ldr   r2, [sp, #24]
+02 3A        // subs  r2, #2
+12 78        // ldrb  r2, [r2, #0]
+00 98        // ldr   r0, [sp, #0]
+01 99        // ldr   r1, [sp, #4]
+01 2A        // cmp   r2, #1
+02 D0        // beq.n 9c <larger>
+05 D8        // bhi.n a4 <rotate>
+40 18        // adds  r0, r0, r1
+07 E0        // b.n   ac <done>
+// larger:
+88 42        // cmp   r0, r1
+05 D2        // bcs.n ac <done>
+08 00        // movs  r0, r1
+03 E0        // b.n   ac <done>
+// rotate:
+C3 0F        // lsrs  r3, r0, #31
+40 00        // lsls  r0, r0, #1
+18 43        // orrs  r0, r3
+48 40        // eors  r0, r1
+// done:
+00 90        // str   r0, [sp, #0]
+70 47        // bx    lr
+// Default_Handler:
+00 DE        // udf   #0

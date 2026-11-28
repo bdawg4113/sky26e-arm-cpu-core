@@ -1,0 +1,3 @@
+// Cycle budget: the cycles the baseline core takes to run this program,
+// from the first cycle out of reset through the cycle it halts.
+6682

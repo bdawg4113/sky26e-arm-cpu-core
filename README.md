@@ -1,8 +1,14 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# ARMv6-M style 5-stage CPU for Tiny Tapeout
 
-- [Read the documentation for project](docs/info.md)
+A five-stage pipelined CPU running most of the ARMv6-M Thumb instruction set, with exceptions, interrupts and
+SysTick. Its memory and peripherals live in an FPGA, reached over a byte-wide bus on the Tiny Tapeout pins.
+
+- [How it works, the pinout and the pin bus protocol](docs/info.md)
+- `src/`: the chip. `cpu_core.sv` is the CPU, `ahb_pin_bridge.sv` the pin bus and `project.v` the top level.
+- `test/`: cocotb tests (`make`, `make direct`, `make unit`, `make sv`; see [test/README.md](test/README.md)).
+- `test/host/`: the off-chip side, a start on the FPGA design.
 
 ## What is Tiny Tapeout?
 

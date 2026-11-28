@@ -1,0 +1,3 @@
+// Not a budget, and not graded: the cycles a core with full forwarding takes
+// to run this program (from reset through the halt), for comparison.
+3865

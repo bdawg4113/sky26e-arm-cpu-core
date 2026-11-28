@@ -1,0 +1,143 @@
+// The cycle counter's register map, at 0x40002000:
+//   +0x0  COUNT  read-only: cycles since reset or the last clear
+//   +0x4  CLEAR  write any value to clear COUNT; reads 0
+//   +0x8  COMPARE, +0xc STATUS (WK8: the compare interrupt; not checked here)
+//   every other offset in its 4 KB reads 0 and ignores writes
+//
+// Checks the reads of CLEAR and an unused offset, that writes to COUNT
+// and to an unused offset change nothing, and that CLEAR clears whatever
+// value is written to it.
+//
+// Each check stores one word to SRAM: 1 if it passed, 0 if it failed.
+//   0x20000000: CLEAR reads 0
+//   0x20000004: offset +0x10 reads 0
+//   0x20000008: offset +0xffc (the last word) reads 0
+//   0x2000000c: after writing 0x12345678 to COUNT, COUNT is still small
+//               (< 256: the write didn't change it)
+//   0x20000010: ... and a second read of COUNT is larger (still counting)
+//   0x20000014: after writing 0x12345678 to +0x10, +0x10 still reads 0
+//   0x20000018: writing 0xffffffff to CLEAR clears COUNT too (< 64)
+//
+// So when it halts, all seven words are 1.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+// _start:
+0A 48        // ldr   r0, [pc, #40]
+0B 49        // ldr   r1, [pc, #44]
+0B 4A        // ldr   r2, [pc, #44]
+03 E0        // b.n   5c <_start+0x10>
+13 68        // ldr   r3, [r2, #0]
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+04 32        // adds  r2, #4
+88 42        // cmp   r0, r1
+F9 D3        // bcc.n 54 <_start+0x8>
+08 48        // ldr   r0, [pc, #32]
+09 49        // ldr   r1, [pc, #36]
+00 23        // movs  r3, #0
+01 E0        // b.n   6c <_start+0x20>
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+88 42        // cmp   r0, r1
+FB D3        // bcc.n 68 <_start+0x1c>
+00 F0 0E F8  // bl    90 <main>
+00 DE        // udf   #0
+00 00        // .short 0x0000
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+30 01 00 00  // .word 0x00000130
+04 00 00 20  // .word 0x20000004
+04 00 00 20  // .word 0x20000004
+// Default_Handler:
+00 DE        // udf   #0
+00 DE        // udf   #0
+// main:
+00 21        // movs  r1, #0
+1C 48        // ldr   r0, [pc, #112]
+F0 B5        // push  {r4, r5, r6, r7, lr}
+01 60        // str   r1, [r0, #0]
+03 68        // ldr   r3, [r0, #0]
+1B 4C        // ldr   r4, [pc, #108]
+5A 42        // negs  r2, r3
+53 41        // adcs  r3, r2
+80 22        // movs  r2, #128
+92 05        // lsls  r2, r2, #22
+13 60        // str   r3, [r2, #0]
+23 68        // ldr   r3, [r4, #0]
+FF 27        // movs  r7, #255
+5A 42        // negs  r2, r3
+53 41        // adcs  r3, r2
+17 4A        // ldr   r2, [pc, #92]
+17 4D        // ldr   r5, [pc, #92]
+13 60        // str   r3, [r2, #0]
+17 4B        // ldr   r3, [pc, #92]
+1B 68        // ldr   r3, [r3, #0]
+5A 42        // negs  r2, r3
+53 41        // adcs  r3, r2
+16 4A        // ldr   r2, [pc, #88]
+13 60        // str   r3, [r2, #0]
+16 4A        // ldr   r2, [pc, #88]
+15 60        // str   r5, [r2, #0]
+13 68        // ldr   r3, [r2, #0]
+16 68        // ldr   r6, [r2, #0]
+9F 42        // cmp   r7, r3
+49 41        // adcs  r1, r1
+B3 42        // cmp   r3, r6
+9B 41        // sbcs  r3, r3
+13 4F        // ldr   r7, [pc, #76]
+5B 42        // negs  r3, r3
+39 60        // str   r1, [r7, #0]
+13 49        // ldr   r1, [pc, #76]
+0B 60        // str   r3, [r1, #0]
+25 60        // str   r5, [r4, #0]
+23 68        // ldr   r3, [r4, #0]
+59 42        // negs  r1, r3
+4B 41        // adcs  r3, r1
+11 49        // ldr   r1, [pc, #68]
+0B 60        // str   r3, [r1, #0]
+13 68        // ldr   r3, [r2, #0]
+C7 2B        // cmp   r3, #199
+FC D9        // bls.n e6 <main+0x56>
+01 23        // movs  r3, #1
+5B 42        // negs  r3, r3
+03 60        // str   r3, [r0, #0]
+3F 21        // movs  r1, #63
+00 23        // movs  r3, #0
+12 68        // ldr   r2, [r2, #0]
+91 42        // cmp   r1, r2
+5B 41        // adcs  r3, r3
+0B 4A        // ldr   r2, [pc, #44]
+13 60        // str   r3, [r2, #0]
+F0 BD        // pop   {r4, r5, r6, r7, pc}
+C0 46        // nop
+04 20 00 40  // .word 0x40002004
+10 20 00 40  // .word 0x40002010
+04 00 00 20  // .word 0x20000004
+78 56 34 12  // .word 0x12345678
+FC 2F 00 40  // .word 0x40002ffc
+08 00 00 20  // .word 0x20000008
+00 20 00 40  // .word 0x40002000
+0C 00 00 20  // .word 0x2000000c
+10 00 00 20  // .word 0x20000010
+14 00 00 20  // .word 0x20000014
+18 00 00 20  // .word 0x20000018

@@ -1,0 +1,2 @@
+// Expected PC of each instruction the core runs, in order, and the halt last.
+pc=0000004c

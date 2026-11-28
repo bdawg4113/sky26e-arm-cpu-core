@@ -1,0 +1,54 @@
+// Function calls: BL (branch with link) calls a function, saving the
+// return address in LR, and BX LR returns. Calls the same function twice,
+// from two places, to square 6 and 9; it returns each time to the
+// instruction after the BL that called it. Stores both results.
+//
+// BL is a 32-bit instruction.
+//
+// r0 holds the DMEM base address, 0x20000000.
+//
+// When it halts, DMEM holds these words:
+//   0x20000000: 0x00000024  (36 = 6 * 6)
+//   0x20000004: 0x00000051  (81 = 9 * 9)
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+71 00 00 00  // .word 0x00000071
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+// __program_start:
+20 20        // movs  r0, #32
+18 21        // movs  r1, #24
+88 40        // lsls  r0, r1
+06 21        // movs  r1, #6
+00 F0 06 F8  // bl    64 <square>
+02 60        // str   r2, [r0, #0]
+09 21        // movs  r1, #9
+00 F0 02 F8  // bl    64 <square>
+42 60        // str   r2, [r0, #4]
+00 DE        // udf   #0
+// square:
+00 22        // movs  r2, #0
+0B 00        // movs  r3, r1
+52 18        // adds  r2, r2, r1
+01 3B        // subs  r3, #1
+FC D1        // bne.n 68 <square+0x4>
+70 47        // bx    lr
+// Default_Handler:
+00 DE        // udf   #0

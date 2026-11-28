@@ -1,0 +1,4 @@
+// Expected DMEM contents after the program halts.
+//
+// The program never writes DMEM, so every byte is still X; there's
+// nothing to list.

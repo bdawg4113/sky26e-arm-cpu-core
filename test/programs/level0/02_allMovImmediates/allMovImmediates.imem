@@ -1,0 +1,287 @@
+// Every MOVS immediate value, 0 through 255, then halt.
+//
+// Each instruction moves the next value into the next register, cycling
+// through r0-r7: r0 = 0, r1 = 1, ..., r7 = 7, r0 = 8, and so on. Nothing
+// touches memory, so DMEM is untouched (all X) when it halts.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+4F 02 00 00  // .word 0x0000024f
+4F 02 00 00  // .word 0x0000024f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+4F 02 00 00  // .word 0x0000024f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+4F 02 00 00  // .word 0x0000024f
+4F 02 00 00  // .word 0x0000024f
+4F 02 00 00  // .word 0x0000024f
+4F 02 00 00  // .word 0x0000024f
+4F 02 00 00  // .word 0x0000024f
+// __program_start:
+00 20        // movs  r0, #0
+01 21        // movs  r1, #1
+02 22        // movs  r2, #2
+03 23        // movs  r3, #3
+04 24        // movs  r4, #4
+05 25        // movs  r5, #5
+06 26        // movs  r6, #6
+07 27        // movs  r7, #7
+08 20        // movs  r0, #8
+09 21        // movs  r1, #9
+0A 22        // movs  r2, #10
+0B 23        // movs  r3, #11
+0C 24        // movs  r4, #12
+0D 25        // movs  r5, #13
+0E 26        // movs  r6, #14
+0F 27        // movs  r7, #15
+10 20        // movs  r0, #16
+11 21        // movs  r1, #17
+12 22        // movs  r2, #18
+13 23        // movs  r3, #19
+14 24        // movs  r4, #20
+15 25        // movs  r5, #21
+16 26        // movs  r6, #22
+17 27        // movs  r7, #23
+18 20        // movs  r0, #24
+19 21        // movs  r1, #25
+1A 22        // movs  r2, #26
+1B 23        // movs  r3, #27
+1C 24        // movs  r4, #28
+1D 25        // movs  r5, #29
+1E 26        // movs  r6, #30
+1F 27        // movs  r7, #31
+20 20        // movs  r0, #32
+21 21        // movs  r1, #33
+22 22        // movs  r2, #34
+23 23        // movs  r3, #35
+24 24        // movs  r4, #36
+25 25        // movs  r5, #37
+26 26        // movs  r6, #38
+27 27        // movs  r7, #39
+28 20        // movs  r0, #40
+29 21        // movs  r1, #41
+2A 22        // movs  r2, #42
+2B 23        // movs  r3, #43
+2C 24        // movs  r4, #44
+2D 25        // movs  r5, #45
+2E 26        // movs  r6, #46
+2F 27        // movs  r7, #47
+30 20        // movs  r0, #48
+31 21        // movs  r1, #49
+32 22        // movs  r2, #50
+33 23        // movs  r3, #51
+34 24        // movs  r4, #52
+35 25        // movs  r5, #53
+36 26        // movs  r6, #54
+37 27        // movs  r7, #55
+38 20        // movs  r0, #56
+39 21        // movs  r1, #57
+3A 22        // movs  r2, #58
+3B 23        // movs  r3, #59
+3C 24        // movs  r4, #60
+3D 25        // movs  r5, #61
+3E 26        // movs  r6, #62
+3F 27        // movs  r7, #63
+40 20        // movs  r0, #64
+41 21        // movs  r1, #65
+42 22        // movs  r2, #66
+43 23        // movs  r3, #67
+44 24        // movs  r4, #68
+45 25        // movs  r5, #69
+46 26        // movs  r6, #70
+47 27        // movs  r7, #71
+48 20        // movs  r0, #72
+49 21        // movs  r1, #73
+4A 22        // movs  r2, #74
+4B 23        // movs  r3, #75
+4C 24        // movs  r4, #76
+4D 25        // movs  r5, #77
+4E 26        // movs  r6, #78
+4F 27        // movs  r7, #79
+50 20        // movs  r0, #80
+51 21        // movs  r1, #81
+52 22        // movs  r2, #82
+53 23        // movs  r3, #83
+54 24        // movs  r4, #84
+55 25        // movs  r5, #85
+56 26        // movs  r6, #86
+57 27        // movs  r7, #87
+58 20        // movs  r0, #88
+59 21        // movs  r1, #89
+5A 22        // movs  r2, #90
+5B 23        // movs  r3, #91
+5C 24        // movs  r4, #92
+5D 25        // movs  r5, #93
+5E 26        // movs  r6, #94
+5F 27        // movs  r7, #95
+60 20        // movs  r0, #96
+61 21        // movs  r1, #97
+62 22        // movs  r2, #98
+63 23        // movs  r3, #99
+64 24        // movs  r4, #100
+65 25        // movs  r5, #101
+66 26        // movs  r6, #102
+67 27        // movs  r7, #103
+68 20        // movs  r0, #104
+69 21        // movs  r1, #105
+6A 22        // movs  r2, #106
+6B 23        // movs  r3, #107
+6C 24        // movs  r4, #108
+6D 25        // movs  r5, #109
+6E 26        // movs  r6, #110
+6F 27        // movs  r7, #111
+70 20        // movs  r0, #112
+71 21        // movs  r1, #113
+72 22        // movs  r2, #114
+73 23        // movs  r3, #115
+74 24        // movs  r4, #116
+75 25        // movs  r5, #117
+76 26        // movs  r6, #118
+77 27        // movs  r7, #119
+78 20        // movs  r0, #120
+79 21        // movs  r1, #121
+7A 22        // movs  r2, #122
+7B 23        // movs  r3, #123
+7C 24        // movs  r4, #124
+7D 25        // movs  r5, #125
+7E 26        // movs  r6, #126
+7F 27        // movs  r7, #127
+80 20        // movs  r0, #128
+81 21        // movs  r1, #129
+82 22        // movs  r2, #130
+83 23        // movs  r3, #131
+84 24        // movs  r4, #132
+85 25        // movs  r5, #133
+86 26        // movs  r6, #134
+87 27        // movs  r7, #135
+88 20        // movs  r0, #136
+89 21        // movs  r1, #137
+8A 22        // movs  r2, #138
+8B 23        // movs  r3, #139
+8C 24        // movs  r4, #140
+8D 25        // movs  r5, #141
+8E 26        // movs  r6, #142
+8F 27        // movs  r7, #143
+90 20        // movs  r0, #144
+91 21        // movs  r1, #145
+92 22        // movs  r2, #146
+93 23        // movs  r3, #147
+94 24        // movs  r4, #148
+95 25        // movs  r5, #149
+96 26        // movs  r6, #150
+97 27        // movs  r7, #151
+98 20        // movs  r0, #152
+99 21        // movs  r1, #153
+9A 22        // movs  r2, #154
+9B 23        // movs  r3, #155
+9C 24        // movs  r4, #156
+9D 25        // movs  r5, #157
+9E 26        // movs  r6, #158
+9F 27        // movs  r7, #159
+A0 20        // movs  r0, #160
+A1 21        // movs  r1, #161
+A2 22        // movs  r2, #162
+A3 23        // movs  r3, #163
+A4 24        // movs  r4, #164
+A5 25        // movs  r5, #165
+A6 26        // movs  r6, #166
+A7 27        // movs  r7, #167
+A8 20        // movs  r0, #168
+A9 21        // movs  r1, #169
+AA 22        // movs  r2, #170
+AB 23        // movs  r3, #171
+AC 24        // movs  r4, #172
+AD 25        // movs  r5, #173
+AE 26        // movs  r6, #174
+AF 27        // movs  r7, #175
+B0 20        // movs  r0, #176
+B1 21        // movs  r1, #177
+B2 22        // movs  r2, #178
+B3 23        // movs  r3, #179
+B4 24        // movs  r4, #180
+B5 25        // movs  r5, #181
+B6 26        // movs  r6, #182
+B7 27        // movs  r7, #183
+B8 20        // movs  r0, #184
+B9 21        // movs  r1, #185
+BA 22        // movs  r2, #186
+BB 23        // movs  r3, #187
+BC 24        // movs  r4, #188
+BD 25        // movs  r5, #189
+BE 26        // movs  r6, #190
+BF 27        // movs  r7, #191
+C0 20        // movs  r0, #192
+C1 21        // movs  r1, #193
+C2 22        // movs  r2, #194
+C3 23        // movs  r3, #195
+C4 24        // movs  r4, #196
+C5 25        // movs  r5, #197
+C6 26        // movs  r6, #198
+C7 27        // movs  r7, #199
+C8 20        // movs  r0, #200
+C9 21        // movs  r1, #201
+CA 22        // movs  r2, #202
+CB 23        // movs  r3, #203
+CC 24        // movs  r4, #204
+CD 25        // movs  r5, #205
+CE 26        // movs  r6, #206
+CF 27        // movs  r7, #207
+D0 20        // movs  r0, #208
+D1 21        // movs  r1, #209
+D2 22        // movs  r2, #210
+D3 23        // movs  r3, #211
+D4 24        // movs  r4, #212
+D5 25        // movs  r5, #213
+D6 26        // movs  r6, #214
+D7 27        // movs  r7, #215
+D8 20        // movs  r0, #216
+D9 21        // movs  r1, #217
+DA 22        // movs  r2, #218
+DB 23        // movs  r3, #219
+DC 24        // movs  r4, #220
+DD 25        // movs  r5, #221
+DE 26        // movs  r6, #222
+DF 27        // movs  r7, #223
+E0 20        // movs  r0, #224
+E1 21        // movs  r1, #225
+E2 22        // movs  r2, #226
+E3 23        // movs  r3, #227
+E4 24        // movs  r4, #228
+E5 25        // movs  r5, #229
+E6 26        // movs  r6, #230
+E7 27        // movs  r7, #231
+E8 20        // movs  r0, #232
+E9 21        // movs  r1, #233
+EA 22        // movs  r2, #234
+EB 23        // movs  r3, #235
+EC 24        // movs  r4, #236
+ED 25        // movs  r5, #237
+EE 26        // movs  r6, #238
+EF 27        // movs  r7, #239
+F0 20        // movs  r0, #240
+F1 21        // movs  r1, #241
+F2 22        // movs  r2, #242
+F3 23        // movs  r3, #243
+F4 24        // movs  r4, #244
+F5 25        // movs  r5, #245
+F6 26        // movs  r6, #246
+F7 27        // movs  r7, #247
+F8 20        // movs  r0, #248
+F9 21        // movs  r1, #249
+FA 22        // movs  r2, #250
+FB 23        // movs  r3, #251
+FC 24        // movs  r4, #252
+FD 25        // movs  r5, #253
+FE 26        // movs  r6, #254
+FF 27        // movs  r7, #255
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

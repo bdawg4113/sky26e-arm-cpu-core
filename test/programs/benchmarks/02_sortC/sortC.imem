@@ -1,0 +1,175 @@
+// A benchmark: insertion sort of 32 words, in C. The array starts in
+// .data (startup.s copies it to SRAM), in a scrambled order; the program
+// sorts it, checks it's in order and holds what it did, and stores the
+// pass word, 0x600D600D, at 0x20000000 (0xBAD0BAD0 if not).
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+// _start:
+0A 48        // ldr   r0, [pc, #40]
+0B 49        // ldr   r1, [pc, #44]
+0B 4A        // ldr   r2, [pc, #44]
+03 E0        // b.n   5c <_start+0x10>
+13 68        // ldr   r3, [r2, #0]
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+04 32        // adds  r2, #4
+88 42        // cmp   r0, r1
+F9 D3        // bcc.n 54 <_start+0x8>
+08 48        // ldr   r0, [pc, #32]
+09 49        // ldr   r1, [pc, #36]
+00 23        // movs  r3, #0
+01 E0        // b.n   6c <_start+0x20>
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+88 42        // cmp   r0, r1
+FB D3        // bcc.n 68 <_start+0x1c>
+00 F0 0E F8  // bl    90 <main>
+00 DE        // udf   #0
+00 00        // .short 0x0000
+04 00 00 20  // .word 0x20000004
+84 00 00 20  // .word 0x20000084
+40 01 00 00  // .word 0x00000140
+84 00 00 20  // .word 0x20000084
+84 00 00 20  // .word 0x20000084
+// Default_Handler:
+00 DE        // udf   #0
+00 DE        // udf   #0
+// main:
+00 23        // movs  r3, #0
+F7 B5        // push  {r0, r1, r2, r4, r5, r6, r7, lr}
+26 4A        // ldr   r2, [pc, #152]
+01 93        // str   r3, [sp, #4]
+99 00        // lsls  r1, r3, #2
+01 98        // ldr   r0, [sp, #4]
+51 58        // ldr   r1, [r2, r1]
+01 33        // adds  r3, #1
+41 18        // adds  r1, r0, r1
+01 91        // str   r1, [sp, #4]
+20 2B        // cmp   r3, #32
+F7 D1        // bne.n 98 <main+0x8>
+10 00        // movs  r0, r2
+00 21        // movs  r1, #0
+0B 00        // movs  r3, r1
+05 00        // movs  r5, r0
+46 68        // ldr   r6, [r0, #4]
+2F 68        // ldr   r7, [r5, #0]
+BE 42        // cmp   r6, r7
+03 D2        // bcs.n c0 <main+0x30>
+6F 60        // str   r7, [r5, #4]
+04 3D        // subs  r5, #4
+01 3B        // subs  r3, #1
+F8 D2        // bcs.n b2 <main+0x22>
+01 33        // adds  r3, #1
+9B 00        // lsls  r3, r3, #2
+01 31        // adds  r1, #1
+D6 50        // str   r6, [r2, r3]
+04 30        // adds  r0, #4
+1F 29        // cmp   r1, #31
+EE D1        // bne.n ac <main+0x1c>
+00 21        // movs  r1, #0
+01 23        // movs  r3, #1
+0D 00        // movs  r5, r1
+0E 00        // movs  r6, r1
+10 1F        // subs  r0, r2, #4
+00 93        // str   r3, [sp, #0]
+47 68        // ldr   r7, [r0, #4]
+ED 19        // adds  r5, r5, r7
+00 29        // cmp   r1, #0
+08 D0        // beq.n f4 <main+0x64>
+03 68        // ldr   r3, [r0, #0]
+1C 00        // movs  r4, r3
+33 00        // movs  r3, r6
+A7 42        // cmp   r7, r4
+73 41        // adcs  r3, r6
+1F 00        // movs  r7, r3
+00 9B        // ldr   r3, [sp, #0]
+3B 40        // ands  r3, r7
+00 93        // str   r3, [sp, #0]
+01 31        // adds  r1, #1
+04 30        // adds  r0, #4
+20 29        // cmp   r1, #32
+EE D1        // bne.n da <main+0x4a>
+01 9B        // ldr   r3, [sp, #4]
+9D 42        // cmp   r5, r3
+13 D1        // bne.n 12a <main+0x9a>
+11 68        // ldr   r1, [r2, #0]
+00 29        // cmp   r1, #0
+10 D1        // bne.n 12a <main+0x9a>
+0A 49        // ldr   r1, [pc, #40]
+D2 6F        // ldr   r2, [r2, #124]
+8A 42        // cmp   r2, r1
+0C D1        // bne.n 12a <main+0x9a>
+00 9B        // ldr   r3, [sp, #0]
+5A 1E        // subs  r2, r3, #1
+93 41        // sbcs  r3, r2
+08 4A        // ldr   r2, [pc, #32]
+5B 42        // negs  r3, r3
+13 40        // ands  r3, r2
+07 4A        // ldr   r2, [pc, #28]
+9B 18        // adds  r3, r3, r2
+80 22        // movs  r2, #128
+92 05        // lsls  r2, r2, #22
+00 20        // movs  r0, #0
+13 60        // str   r3, [r2, #0]
+FE BD        // pop   {r1, r2, r3, r4, r5, r6, r7, pc}
+04 4B        // ldr   r3, [pc, #16]
+F8 E7        // b.n   120 <main+0x90>
+C0 46        // nop
+04 00 00 20  // .word 0x20000004
+FF 7F 00 00  // .word 0x00007fff
+3D A5 3C A5  // .word 0xa53ca53d
+D0 BA D0 BA  // .word 0xbad0bad0
+// The initial values of the initialized globals (.data), which
+// startup.s copies to SRAM:
+17 5A 00 00  // .word 0x00005a17
+31 00 00 00  // .word 0x00000031
+FF 7F 00 00  // .word 0x00007fff
+03 12 00 00  // .word 0x00001203
+44 44 00 00  // .word 0x00004444
+00 00 00 00  // .word 0x00000000
+2C 6B 00 00  // .word 0x00006b2c
+91 2E 00 00  // .word 0x00002e91
+0D 3C 00 00  // .word 0x00003c0d
+01 70 00 00  // .word 0x00007001
+5A 0A 00 00  // .word 0x00000a5a
+17 5A 00 00  // .word 0x00005a17
+FF 1F 00 00  // .word 0x00001fff
+00 60 00 00  // .word 0x00006000
+02 01 00 00  // .word 0x00000102
+4F 4F 00 00  // .word 0x00004f4f
+22 22 00 00  // .word 0x00002222
+BC 7A 00 00  // .word 0x00007abc
+0E 0E 00 00  // .word 0x00000e0e
+33 33 00 00  // .word 0x00003333
+01 51 00 00  // .word 0x00005101
+77 07 00 00  // .word 0x00000777
+DE 6D 00 00  // .word 0x00006dde
+1A 1A 00 00  // .word 0x00001a1a
+00 40 00 00  // .word 0x00004000
+2B 2B 00 00  // .word 0x00002b2b
+77 77 00 00  // .word 0x00007777
+03 03 00 00  // .word 0x00000303
+00 3F 00 00  // .word 0x00003f00
+66 66 00 00  // .word 0x00006666
+10 00 00 00  // .word 0x00000010
+11 11 00 00  // .word 0x00001111

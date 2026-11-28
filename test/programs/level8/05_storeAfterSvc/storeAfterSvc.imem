@@ -1,0 +1,66 @@
+// A store right behind an exception: SVC, and an undefined instruction,
+// each followed at once by a store. The exception is taken in place of the
+// SVC (or UDF), so the store must not happen until after the handler
+// returns: a core that lets it go on into memory while the exception is
+// taken writes memory too early.
+//
+// 0x20000008 holds 0x11 before each. The handler stores what it finds
+// there (it must still be 0x11), then the store after the SVC (or UDF)
+// writes 0x22 (or 0x33). The SVC handler's copy goes to 0x2000000c, the
+// HardFault handler's to 0x20000010; the HardFault handler returns past
+// the UDF.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+85 00 00 00  // .word 0x00000085
+79 00 00 00  // .word 0x00000079
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+73 00 00 00  // .word 0x00000073
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+85 00 00 00  // .word 0x00000085
+85 00 00 00  // .word 0x00000085
+85 00 00 00  // .word 0x00000085
+85 00 00 00  // .word 0x00000085
+85 00 00 00  // .word 0x00000085
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+01 21        // movs  r1, #1
+02 22        // movs  r2, #2
+03 23        // movs  r3, #3
+9C 46        // mov   ip, r3
+9E 46        // mov   lr, r3
+80 42        // cmp   r0, r0
+11 26        // movs  r6, #17
+22 25        // movs  r5, #34
+A6 60        // str   r6, [r4, #8]
+00 DF        // svc   0
+A5 60        // str   r5, [r4, #8]
+33 25        // movs  r5, #51
+A6 60        // str   r6, [r4, #8]
+01 DE        // udf   #1
+A5 60        // str   r5, [r4, #8]
+00 DE        // udf   #0
+// SVC_Handler:
+A0 68        // ldr   r0, [r4, #8]
+E0 60        // str   r0, [r4, #12]
+70 47        // bx    lr
+// HardFault_Handler:
+A0 68        // ldr   r0, [r4, #8]
+20 61        // str   r0, [r4, #16]
+06 99        // ldr   r1, [sp, #24]
+02 31        // adds  r1, #2
+06 91        // str   r1, [sp, #24]
+70 47        // bx    lr
+// Default_Handler:
+00 DE        // udf   #0

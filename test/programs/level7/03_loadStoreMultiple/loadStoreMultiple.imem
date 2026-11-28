@@ -1,0 +1,86 @@
+// LDM and STM: several registers to and from consecutive words, from a
+// base register that moves past them.
+//
+//   1. STM one register, then three: the lowest register goes to the
+//      lowest address, and Rn moves by 4 for each register.
+//   2. LDM them back, into other registers, with Rn moving the same way.
+//   3. LDM with Rn in its own list: no writeback, and Rn gets the loaded
+//      word (as the first, middle, and last register in the list); the
+//      registers after it still come from the words after.
+//   4. STM with Rn as the lowest register in its list stores Rn's value
+//      from before the instruction.
+//   5. Copying a block of words with LDM/STM in a loop.
+//
+// Results are stored as words from 0x20000000.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+A9 00 00 00  // .word 0x000000a9
+A9 00 00 00  // .word 0x000000a9
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+A9 00 00 00  // .word 0x000000a9
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+A9 00 00 00  // .word 0x000000a9
+A9 00 00 00  // .word 0x000000a9
+A9 00 00 00  // .word 0x000000a9
+A9 00 00 00  // .word 0x000000a9
+A9 00 00 00  // .word 0x000000a9
+// __program_start:
+20 27        // movs  r7, #32
+3F 06        // lsls  r7, r7, #24
+01 20        // movs  r0, #1
+00 02        // lsls  r0, r0, #8
+C0 19        // adds  r0, r0, r7
+11 21        // movs  r1, #17
+02 C0        // stmia r0!, {r1}
+22 22        // movs  r2, #34
+33 23        // movs  r3, #51
+44 24        // movs  r4, #68
+1C C0        // stmia r0!, {r2, r3, r4}
+10 38        // subs  r0, #16
+30 C8        // ldmia r0!, {r4, r5}
+06 C8        // ldmia r0!, {r1, r2}
+3C 60        // str   r4, [r7, #0]
+7D 60        // str   r5, [r7, #4]
+B9 60        // str   r1, [r7, #8]
+FA 60        // str   r2, [r7, #12]
+10 38        // subs  r0, #16
+01 00        // movs  r1, r0
+0E C9        // ldmia r1, {r1, r2, r3}
+39 61        // str   r1, [r7, #16]
+05 00        // movs  r5, r0
+70 CD        // ldmia r5, {r4, r5, r6}
+7D 61        // str   r5, [r7, #20]
+04 00        // movs  r4, r0
+1C CC        // ldmia r4, {r2, r3, r4}
+BC 61        // str   r4, [r7, #24]
+FA 61        // str   r2, [r7, #28]
+5A 21        // movs  r1, #90
+A5 22        // movs  r2, #165
+07 C0        // stmia r0!, {r0, r1, r2}
+01 20        // movs  r0, #1
+00 02        // lsls  r0, r0, #8
+C0 19        // adds  r0, r0, r7
+02 21        // movs  r1, #2
+09 02        // lsls  r1, r1, #8
+C9 19        // adds  r1, r1, r7
+02 26        // movs  r6, #2
+// copy:
+0C C8        // ldmia r0!, {r2, r3}
+0C C1        // stmia r1!, {r2, r3}
+01 3E        // subs  r6, #1
+FB D1        // bne.n 9a <copy>
+04 39        // subs  r1, #4
+0B 68        // ldr   r3, [r1, #0]
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

@@ -1,0 +1,104 @@
+// The special registers, with MRS, MSR and CPS: PRIMASK, CONTROL, the
+// two stack pointers (MSP, PSP), the APSR and the IPSR. ISB after each
+// change of CONTROL, as the ARM ARM asks.
+//
+//   1. PRIMASK: CPSID I sets it, CPSIE I clears it; MSR writes it.
+//   2. Thread mode on the process stack: MSR PSP, then CONTROL.SPSEL =
+//      1. SP is now PSP; MSP keeps its value.
+//   3. An SVC from there: the frame goes on the process stack, and LR is
+//      EXC_RETURN 0xFFFFFFFD. The handler runs on the main stack
+//      (CONTROL reads 0 there), and stores what it sees. The return
+//      takes the frame back off the process stack.
+//   4. The APSR: MSR writes the flags, MRS reads them back (and the xPSR
+//      view, with IPSR 0 in Thread mode).
+//   5. Back to the main stack.
+//
+// Everything read is stored, from 0x20000000 on.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+F7 00 00 00  // .word 0x000000f7
+F7 00 00 00  // .word 0x000000f7
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+E1 00 00 00  // .word 0x000000e1
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+F7 00 00 00  // .word 0x000000f7
+F7 00 00 00  // .word 0x000000f7
+F7 00 00 00  // .word 0x000000f7
+F7 00 00 00  // .word 0x000000f7
+F7 00 00 00  // .word 0x000000f7
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+EF F3 10 80  // mrs   r0, PRIMASK
+72 B6        // cpsid i
+EF F3 10 81  // mrs   r1, PRIMASK
+62 B6        // cpsie i
+EF F3 10 82  // mrs   r2, PRIMASK
+81 F3 10 88  // msr   PRIMASK, r1
+EF F3 10 83  // mrs   r3, PRIMASK
+80 F3 10 88  // msr   PRIMASK, r0
+0F C4        // stmia r4!, {r0, r1, r2, r3}
+EF F3 14 80  // mrs   r0, CONTROL
+30 25        // movs  r5, #48
+2D 01        // lsls  r5, r5, #4
+2D 19        // adds  r5, r5, r4
+10 3D        // subs  r5, #16
+85 F3 09 88  // msr   PSP, r5
+EF F3 09 81  // mrs   r1, PSP
+02 22        // movs  r2, #2
+82 F3 14 88  // msr   CONTROL, r2
+BF F3 6F 8F  // isb   sy
+EF F3 14 83  // mrs   r3, CONTROL
+0F C4        // stmia r4!, {r0, r1, r2, r3}
+68 46        // mov   r0, sp
+EF F3 08 81  // mrs   r1, MSP
+03 B4        // push  {r0, r1}
+EF F3 09 82  // mrs   r2, PSP
+03 BC        // pop   {r0, r1}
+07 C4        // stmia r4!, {r0, r1, r2}
+00 20        // movs  r0, #0
+01 21        // movs  r1, #1
+02 22        // movs  r2, #2
+03 23        // movs  r3, #3
+9C 46        // mov   ip, r3
+9E 46        // mov   lr, r3
+80 42        // cmp   r0, r0
+00 DF        // svc   0
+68 46        // mov   r0, sp
+EF F3 14 81  // mrs   r1, CONTROL
+60 61        // str   r0, [r4, #20]
+A1 61        // str   r1, [r4, #24]
+09 20        // movs  r0, #9
+00 07        // lsls  r0, r0, #28
+80 F3 00 88  // msr   CPSR_f, r0
+EF F3 00 81  // mrs   r1, CPSR
+EF F3 03 82  // mrs   r2, PSR
+E1 61        // str   r1, [r4, #28]
+22 62        // str   r2, [r4, #32]
+00 20        // movs  r0, #0
+80 F3 14 88  // msr   CONTROL, r0
+BF F3 6F 8F  // isb   sy
+68 46        // mov   r0, sp
+60 62        // str   r0, [r4, #36]
+00 DE        // udf   #0
+// SVC_Handler:
+68 46        // mov   r0, sp
+EF F3 09 81  // mrs   r1, PSP
+EF F3 14 82  // mrs   r2, CONTROL
+EF F3 05 83  // mrs   r3, IPSR
+0F C4        // stmia r4!, {r0, r1, r2, r3}
+70 46        // mov   r0, lr
+20 60        // str   r0, [r4, #0]
+70 47        // bx    lr
+// Default_Handler:
+00 DE        // udf   #0

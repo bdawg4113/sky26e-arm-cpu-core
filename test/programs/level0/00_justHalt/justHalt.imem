@@ -1,0 +1,34 @@
+// Just halt: the whole program is UDF #0 (0xde00).
+//
+// The cpu_core.sv you start from halts when that halfword is at the PC,
+// so it passes this test before you write anything. The program halts in
+// its first cycle, at pc 0x0, with DMEM untouched (all X).
+//
+// Keep it passing as you build your core: IMEM port a must read the
+// halfword at the PC, and the PC must be 0x0 after reset.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+4F 00 00 00  // .word 0x0000004f
+4F 00 00 00  // .word 0x0000004f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+4F 00 00 00  // .word 0x0000004f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+4F 00 00 00  // .word 0x0000004f
+4F 00 00 00  // .word 0x0000004f
+4F 00 00 00  // .word 0x0000004f
+4F 00 00 00  // .word 0x0000004f
+4F 00 00 00  // .word 0x0000004f
+// __program_start:
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

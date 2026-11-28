@@ -1,0 +1,9 @@
+// Expected DMEM contents after the program halts: every byte written.
+@00000000 24
+@00000001 00
+@00000002 00
+@00000003 00
+@00000004 51
+@00000005 00
+@00000006 00
+@00000007 00

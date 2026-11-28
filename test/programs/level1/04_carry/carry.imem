@@ -1,0 +1,46 @@
+// Add and subtract with carry: ADCS (register) and SBCS (register), with
+// the carry flag both set and clear, then halt.
+//
+// CMP and SUBS set up the carry flag: C = 1 means "no borrow". Nothing
+// touches memory, so DMEM is untouched (all X) when it halts.
+//
+// When it halts: r0 = 0xc (12), r1 = 0xb (11), r2 = 0x5, r3 = 0x7,
+// r4 = 0xfffffffa (-6); NZCV = 0000.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+67 00 00 00  // .word 0x00000067
+67 00 00 00  // .word 0x00000067
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+67 00 00 00  // .word 0x00000067
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+67 00 00 00  // .word 0x00000067
+67 00 00 00  // .word 0x00000067
+67 00 00 00  // .word 0x00000067
+67 00 00 00  // .word 0x00000067
+67 00 00 00  // .word 0x00000067
+// __program_start:
+05 20        // movs  r0, #5
+03 21        // movs  r1, #3
+80 42        // cmp   r0, r0
+48 41        // adcs  r0, r1
+48 41        // adcs  r0, r1
+14 22        // movs  r2, #20
+07 23        // movs  r3, #7
+92 42        // cmp   r2, r2
+9A 41        // sbcs  r2, r3
+9C 1A        // subs  r4, r3, r2
+9A 41        // sbcs  r2, r3
+59 41        // adcs  r1, r3
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

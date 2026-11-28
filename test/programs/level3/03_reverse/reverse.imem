@@ -1,0 +1,53 @@
+// Byte reversal: REV (reverse the bytes of a word) and REV16 (reverse the
+// bytes within each halfword). Stores each result.
+//
+// r0 holds the DMEM base address, 0x20000000.
+//
+// When it halts, DMEM holds these words:
+//   0x20000000: 0x11223344  (the value reversed below)
+//   0x20000004: 0x44332211  (REV)
+//   0x20000008: 0x22114433  (REV16)
+//   0x2000000c: 0x11223344  (REV of the REV)
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+71 00 00 00  // .word 0x00000071
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+71 00 00 00  // .word 0x00000071
+// __program_start:
+20 20        // movs  r0, #32
+18 21        // movs  r1, #24
+88 40        // lsls  r0, r1
+11 21        // movs  r1, #17
+09 02        // lsls  r1, r1, #8
+22 31        // adds  r1, #34
+09 02        // lsls  r1, r1, #8
+33 31        // adds  r1, #51
+09 02        // lsls  r1, r1, #8
+44 31        // adds  r1, #68
+01 60        // str   r1, [r0, #0]
+0A BA        // rev   r2, r1
+42 60        // str   r2, [r0, #4]
+4B BA        // rev16 r3, r1
+83 60        // str   r3, [r0, #8]
+14 BA        // rev   r4, r2
+C4 60        // str   r4, [r0, #12]
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0

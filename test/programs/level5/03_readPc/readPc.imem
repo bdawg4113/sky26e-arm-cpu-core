@@ -1,0 +1,67 @@
+// Reading PC: MOV (register) and ADD (register) with PC as an operand,
+// ADR, and LDR (literal).
+//
+// An instruction that reads PC sees its own address + 4. ADR and LDR
+// (literal) use Align(PC, 4) instead: that value with its low two bits
+// cleared, so it's the same for an instruction at a word address and for
+// the one 2 bytes after it. ADR gives an address (here, of data in the
+// program itself, which LDR (immediate) then reads), and LDR (literal)
+// loads the word at one. Each appears at a word-aligned and at a
+// halfword-aligned address. The data is at the end of the program
+// (`.word`). Results are stored as words from 0x20000000:
+//
+//   [20000000] = 0x00000008  (mov r1, pc, at 0x04)
+//   [20000004] = 0x00000014  (r1 + pc, at 0x08)
+//   [20000008] = 0x00000028  (adr at 0x0e: table, at 0x28)
+//   [2000000c] = 0x11223344  (the word at table)
+//   [20000010] = 0x0000002c  (adr at 0x18: table + 4)
+//   [20000014] = 0x55667788  (ldr at 0x1c: the word at table + 4)
+//   [20000018] = 0x11223344  (ldr at 0x1e: the word at table)
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+7D 00 00 00  // .word 0x0000007d
+7D 00 00 00  // .word 0x0000007d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+7D 00 00 00  // .word 0x0000007d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+7D 00 00 00  // .word 0x0000007d
+7D 00 00 00  // .word 0x0000007d
+7D 00 00 00  // .word 0x0000007d
+7D 00 00 00  // .word 0x0000007d
+7D 00 00 00  // .word 0x0000007d
+// __program_start:
+20 20        // movs  r0, #32
+00 06        // lsls  r0, r0, #24
+79 46        // mov   r1, pc
+01 60        // str   r1, [r0, #0]
+79 44        // add   r1, pc
+41 60        // str   r1, [r0, #4]
+00 27        // movs  r7, #0
+06 A2        // add   r2, pc, #24
+82 60        // str   r2, [r0, #8]
+13 68        // ldr   r3, [r2, #0]
+C3 60        // str   r3, [r0, #12]
+00 27        // movs  r7, #0
+04 A4        // add   r4, pc, #16
+04 61        // str   r4, [r0, #16]
+03 4D        // ldr   r5, [pc, #12]
+02 4E        // ldr   r6, [pc, #8]
+45 61        // str   r5, [r0, #20]
+86 61        // str   r6, [r0, #24]
+00 DE        // udf   #0
+00 BF        // nop
+// table:
+44 33 22 11  // .word 0x11223344
+88 77 66 55  // .word 0x55667788
+// Default_Handler:
+00 DE        // udf   #0

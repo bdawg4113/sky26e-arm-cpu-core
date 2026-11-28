@@ -1,0 +1,56 @@
+// Loading words: LDR (immediate) and LDR (register). Stores two words,
+// loads them back, and stores values computed from what it loaded.
+//
+// r0 holds the DMEM base address, 0x20000000.
+//
+// When it halts, DMEM holds these words:
+//   0x20000000: 0x00000005
+//   0x20000004: 0x00000007
+//   0x20000008: 0x0000000c  (5 + 7)
+//   0x2000000c: 0x00000018  (12 + 12)
+//   0x20000010: 0x00000011  (24 - 7)
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+75 00 00 00  // .word 0x00000075
+75 00 00 00  // .word 0x00000075
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+75 00 00 00  // .word 0x00000075
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+75 00 00 00  // .word 0x00000075
+75 00 00 00  // .word 0x00000075
+75 00 00 00  // .word 0x00000075
+75 00 00 00  // .word 0x00000075
+75 00 00 00  // .word 0x00000075
+// __program_start:
+20 20        // movs  r0, #32
+18 21        // movs  r1, #24
+88 40        // lsls  r0, r1
+05 21        // movs  r1, #5
+01 60        // str   r1, [r0, #0]
+07 22        // movs  r2, #7
+42 60        // str   r2, [r0, #4]
+03 68        // ldr   r3, [r0, #0]
+44 68        // ldr   r4, [r0, #4]
+1D 19        // adds  r5, r3, r4
+85 60        // str   r5, [r0, #8]
+08 26        // movs  r6, #8
+87 59        // ldr   r7, [r0, r6]
+FF 19        // adds  r7, r7, r7
+C7 60        // str   r7, [r0, #12]
+04 26        // movs  r6, #4
+81 59        // ldr   r1, [r0, r6]
+7A 1A        // subs  r2, r7, r1
+02 61        // str   r2, [r0, #16]
+00 DE        // udf   #0
+// Default_Handler:
+00 DE        // udf   #0
