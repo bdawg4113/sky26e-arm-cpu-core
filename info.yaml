@@ -1,9 +1,9 @@
 # Tiny Tapeout project information
 project:
-  title:        "ARMv6-M style 5-stage CPU"      # Project title
+  title:        "ARMv6-M style multicycle CPU"      # Project title
   author:       "bdawg4113"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Five-stage ARMv6-M style CPU with exceptions and SysTick, using FPGA memory over a byte-wide bus"      # One line description of what your project does
+  description:  "Multicycle ARMv6-M style CPU that uses memory in an FPGA over a byte-wide bus"      # One line description of what your project does
   language:     "SystemVerilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     25000000       # Clock frequency in Hz (or 0 if not applicable)
 
@@ -53,9 +53,9 @@ pinout:
   uio[0]: "REQ (out)"
   uio[1]: "READY (in)"
   uio[2]: "ERR (in)"
-  uio[3]: "IRQ0 (in)"
-  uio[4]: "IRQ1 (in)"
-  uio[5]: "IRQ2 (in)"
+  uio[3]: "unused (reserved for IRQ0)"
+  uio[4]: "unused (reserved for IRQ1)"
+  uio[5]: "unused (reserved for IRQ2)"
   uio[6]: "HALT (out)"
   uio[7]: "EXECUTING (out)"
 

@@ -13,7 +13,14 @@
 
   "//": "PL_TARGET_DENSITY_PCT - You can increase this if Global Placement fails with error GPL-0302.",
   "//": "Users have reported that values up to 80 worked well for them.",
-  "PL_TARGET_DENSITY_PCT": 60,
+  "PL_TARGET_DENSITY_PCT": 72,
+
+  "//": "Routing is the limit in this 2x2 design. These insert fewer buffers and pull connected",
+  "//": "cells together; with the defaults (10, 0.75, 0.25, AREA 0) routing does not finish.",
+  "MAX_FANOUT_CONSTRAINT": 24,
+  "MAX_TRANSITION_CONSTRAINT": 1.5,
+  "PL_WIRE_LENGTH_COEF": 0.05,
+  "SYNTH_STRATEGY": "AREA 2",
 
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",

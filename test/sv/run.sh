@@ -10,7 +10,7 @@ rtl="host/config_defines.vh ../src/ahb_pkg.sv ../src/cpu_pkg.sv
      $(ls ../src/*.sv | grep -v '_pkg\.sv$') $(ls host/*.sv sv/support/*.sv)"
 failed=0
 for b in $benches; do
-  if ! iverilog -g2012 -I host -s $b -o $build/$b $rtl sv/$b.sv > $build/$b.log 2>&1; then
+  if ! iverilog -g2012 -DSIM -I host -s $b -o $build/$b $rtl sv/$b.sv > $build/$b.log 2>&1; then
     echo "FAIL  $b (does not build: test/$build/$b.log)"; failed=1; continue
   fi
   if (cd $build && vvp -N $b > $b.log 2>&1) && grep -q PASS $build/$b.log &&

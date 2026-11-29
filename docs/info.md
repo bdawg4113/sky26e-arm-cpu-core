@@ -9,35 +9,48 @@ You can also include images in this folder and reference them in the markdown. E
 
 ## How it works
 
-A five-stage pipelined CPU (fetch, decode, execute, memory, writeback) that runs most of the ARMv6-M Thumb
-instruction set. It is not an Arm product and is not claimed to be compatible with one. It comes from a
-UCSD CSE 141 course project.
+A multicycle CPU that runs a subset of the ARMv6-M Thumb instruction set. It is not an Arm product and is not
+claimed to be compatible with one. It grew out of a UCSD CSE 141 course project.
 
-**On the chip:**
+It runs one instruction at a time with a single ALU and a register file with one read port:
 
-- The pipeline, with forwarding, and branches resolved in decode (B, BL) or execute.
-- The register file, with separate main and process stack pointers (MSP, PSP) selected by CONTROL.SPSEL.
-- Special registers: PRIMASK, IPSR and the flags, used by MRS, MSR and CPS.
-- PUSH, POP, LDM and STM, done as a sequence of word transfers.
-- Exceptions: reset from the vector table, HardFault, SVC, SysTick and three external interrupts (IRQ0-2).
-  Entry stacks the eight-word frame, and return accepts EXC_RETURN 0xFFFFFFF1, 0xFFFFFFF9 and 0xFFFFFFFD.
-  BKPT, undefined encodings, bus errors and unaligned accesses cause a HardFault.
-- SysTick, at 0xE000_E010-0xE000_E01F.
-- A bridge that carries the CPU's AHB-Lite bus over the pins.
+fetch (two fetches for a 32-bit instruction), decode, execute, then a memory transfer and a register write if
+the instruction needs them. PUSH, POP, LDM and STM move one register at a time.
 
-**Off the chip (an FPGA):** all memory and the other peripherals. Code is at 0x0000_0000 (the vector table
-first), SRAM at 0x2000_0000, LEDs at 0x4000_1000, and a cycle counter at 0x4000_2000 whose compare interrupt
-drives IRQ1. Any other address should answer with a bus error, which the CPU takes as a HardFault.
+**On the chip:** the control state machine, the decoder, the ALU, r0-r12, SP, LR, PC and the four condition
+flags, and the pin bus. Each register has its own clock gate.
 
-The halfword 0xDE00 (UDF #0) halts the CPU: HALT goes high and stays high until reset.
+**Off the chip (an FPGA):** all memory and the peripherals. Code is at 0x0000_0000 (the vector table first),
+SRAM at 0x2000_0000, LEDs at 0x4000_1000 and a cycle counter at 0x4000_2000. Any other address should answer
+with a bus error.
+
+### Instructions
+
+| Group | Instructions |
+| --- | --- |
+| Data processing | MOV, MVN, ADD, ADC, SUB, SBC, RSB, CMP, CMN, TST, AND, ORR, EOR, BIC, LSL, LSR, ASR, ROR |
+| Extend and reverse | SXTB, SXTH, UXTB, UXTH, REV, REV16, REVSH |
+| Loads and stores | LDR, LDRH, LDRB, LDRSH, LDRSB, STR, STRH, STRB, ADR |
+| Multiple | PUSH, POP, LDM, STM |
+| Branches | B, B<cond>, BL, BX, BLX |
+| Other | NOP, ISB (does nothing), UDF #0 (halt) |
+
+**Not implemented:** MUL, SVC, CPS, MRS, MSR, DMB, DSB, SEV, WFE, WFI, YIELD, exceptions, interrupts, SysTick,
+the process stack pointer and caches.
+
+### Halting
+
+The halfword 0xDE00 (UDF #0) halts the CPU: HALT goes high and stays high until reset. With no exception
+hardware, every fault halts it the same way: an unimplemented or undefined instruction, BKPT, a bus error, an
+unaligned access, or a BX, BLX, POP or reset address with bit 0 clear.
 
 ### The pin bus
 
-Each bus transfer the CPU makes is sent as bytes on TX (`uo_out`), one per clock, while REQ is high:
+Each transfer is sent as bytes on TX (`uo_out`), one per clock, while REQ is high:
 
 | Byte | Contents |
 | --- | --- |
-| Command | bit 7 write, bit 6 instruction fetch, bits 5:4 size (0 byte, 1 halfword, 2 word), bits 3:0 zero |
+| Command | bit 7 write, bit 6 instruction or vector-table fetch, bits 5:4 size (0 byte, 1 halfword, 2 word), bits 3:0 zero |
 | Address | four bytes, low byte first |
 | Write data | writes only: the bytes the size covers, low address first |
 
@@ -49,11 +62,10 @@ The CPU then waits for the host's answer on the inputs:
 
 The host may wait any number of cycles before and between its answers, but must not raise READY until it has
 received the last byte. REQ goes low for at least one cycle between transfers. The chip registers RX, READY
-and ERR before using them, and puts each interrupt input through two flip-flops.
+and ERR before using them.
 
-A word read takes at least about eight clocks, so the CPU spends most of its time waiting for the bus. In
-simulation, the benchmark programs take 6 to 9 times as many clocks as with memory wired directly to the core.
-The worst interrupt latency measured was 192 clocks over the pins, against 16 wired directly.
+Instructions are fetched one halfword at a time, so most of the CPU's time goes into the bus. In simulation the
+four benchmark programs take 27,000 to 61,000 clocks.
 
 ### Pinout
 
@@ -64,22 +76,23 @@ The worst interrupt latency measured was 192 clocks over the pins, against 16 wi
 | `uio[0]` | out | REQ: a transfer is being sent or waiting for its answer |
 | `uio[1]` | in | READY |
 | `uio[2]` | in | ERR (with READY) |
-| `uio[3]`, `uio[4]`, `uio[5]` | in | IRQ0, IRQ1, IRQ2 (active high, level or rising edge) |
+| `uio[5:3]` | in | unused, reserved for IRQ2-0 |
 | `uio[6]` | out | HALT |
-| `uio[7]` | out | EXECUTING: an instruction is in the execute stage this cycle |
+| `uio[7]` | out | EXECUTING: high for one cycle as each instruction executes |
 
 ## How to test
 
 The host has to supply memory over the pin bus. `test/host/link_host.sv` is a synthesizable host that turns the
-pin bus back into AHB-Lite, and `test/host/host_system.sv` connects it to the memory, LEDs and cycle counter.
-They are a starting point for the FPGA design.
+pin bus into AHB-Lite, and `test/host/host_system.sv` connects it to the memory, LEDs and cycle counter. They
+are a starting point for the FPGA design.
 
 1. Build the host design for the FPGA, with the program in its code memory. The program starts with the vector
    table: word 0 is the initial stack pointer, and word 1 is the reset address with bit 0 set.
 2. Connect the pins (see "External hardware") and select this project on the demo board.
-3. Hold `rst_n` low for at least five clocks, then release it. The CPU reads words 0 and 1 of the vector table,
-   then runs from the reset address.
-4. The program ends with `udf #0`, which raises HALT. Check its results in the FPGA's SRAM.
+3. Hold `rst_n` low for at least five clocks, then release it. The CPU clears its registers, reads words 0 and
+   1 of the vector table, and runs from the reset address.
+4. End the program with `udf #0`, which raises HALT. Check its results in the FPGA's SRAM. If HALT rises
+   earlier than expected, the program hit a fault or an unimplemented instruction.
 
 Start with a slow clock, such as 1 MHz, and raise it once the bus works. The design targets 25 MHz.
 
@@ -88,13 +101,8 @@ In simulation (`test/`, cocotb and Icarus Verilog):
 ```sh
 cd test
 make             # the chip with the host system, through the pins
-make direct      # the CPU wired straight to memory, at full speed
-make unit        # ALU, decoder, control, SysTick, exception controller
-make sv          # SystemVerilog benches: bus manager, LSU, counter, exception memory port
+make unit        # ALU and decoder against reference models
 ```
-
-The 59 test programs in `test/programs/` cover the instructions, the stack, exceptions, interrupts, SysTick and
-the cycle counter. Four of them check timing bounds that assume a fast bus, so they run only in `make direct`.
 
 ## External hardware
 

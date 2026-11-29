@@ -1,14 +1,23 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
-# ARMv6-M style 5-stage CPU for Tiny Tapeout
+# ARMv6-M style multicycle CPU for Tiny Tapeout
 
-A five-stage pipelined CPU running most of the ARMv6-M Thumb instruction set, with exceptions, interrupts and
-SysTick. Its memory and peripherals live in an FPGA, reached over a byte-wide bus on the Tiny Tapeout pins.
+A multicycle CPU running a subset of the ARMv6-M Thumb instruction set in a 2x2 sky130 tile. Its memory and
+peripherals live in an FPGA, reached over a byte-wide bus on the Tiny Tapeout pins. It has no exceptions,
+interrupts or SysTick yet.
 
-- [How it works, the pinout and the pin bus protocol](docs/info.md)
-- `src/`: the chip. `cpu_core.sv` is the CPU, `ahb_pin_bridge.sv` the pin bus and `project.v` the top level.
-- `test/`: cocotb tests (`make`, `make direct`, `make unit`, `make sv`; see [test/README.md](test/README.md)).
+- [How it works, the instructions, the pinout and the pin bus protocol](docs/info.md)
+- `src/`: the chip. `project.v` is the top level and `mc_core.sv` the CPU, with `mc_regfile.sv`,
+  `mc_clock_gate.sv`, `mc_pin_bus.sv`, `alu.sv`, `decoder.sv` and `cpu_pkg.sv`. `info.yaml` lists the files
+  that are built; the others in `src/` belong to the earlier 5-stage pipeline, which does not fit this tile.
+- `test/`: cocotb tests (`make`, `make unit`; see [test/README.md](test/README.md)).
 - `test/host/`: the off-chip side, a start on the FPGA design.
+
+## Hardening note
+
+Routing is tight. `src/config.json` carries the settings that make it finish. After changing the RTL or the
+config, check the GDS action: the clock tree step has been seen to disconnect a register's clock gate, which
+the flow reports as a critical disconnected pin.
 
 ## What is Tiny Tapeout?
 

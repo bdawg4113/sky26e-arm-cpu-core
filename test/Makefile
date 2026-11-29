@@ -3,10 +3,8 @@
 #
 #   make            the chip tests (test.py), what CI runs
 #   make GATES=yes  the same on the gate-level netlist
-#   make direct     every program on the core without the pins
-#   make unit       ALU, decoder, control, SysTick and exception controller
-#   make sv         the SystemVerilog benches (bus, LSU, counter, ...)
-#   make all-tests  all three
+#   make unit       ALU and decoder against reference models
+#   make all-tests  both
 #   make lint       Verilator lint of the chip
 
 # defaults
@@ -57,16 +55,8 @@ COMPILE_ARGS 		+= -I$(SRC_DIR) -I$(PWD)/host
 
 # Include the testbench sources:
 VERILOG_SOURCES += $(addprefix $(PWD)/host/,$(HOST_SOURCES))
-ifeq ($(DIRECT),yes)
-VERILOG_SOURCES += $(PWD)/tb_direct.v
-TOPLEVEL = tb_direct
-SIM_BUILD = sim_build/direct
-COCOTB_RESULTS_FILE = results_direct.xml
-export DIRECT
-else
 VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
-endif
 
 # make WAVES=1 writes tb.fst
 ifeq ($(WAVES),1)
@@ -79,22 +69,15 @@ COCOTB_TEST_MODULES = test
 # include cocotb's make rules to take care of the simulator setup
 include $(shell cocotb-config --makefiles)/Makefile.sim
 
-.PHONY: unit sv lint direct all-tests
-
-direct:
-	$(MAKE) DIRECT=yes
-	python3 -m cocotb_tools.check_results results_direct.xml
+.PHONY: unit lint all-tests
 
 unit:
 	$(MAKE) -C unit
 
-sv:
-	sv/run.sh
-
 lint:
-	verilator --lint-only -Wall -Wno-fatal --top-module tt_um_bdawg4113_armv6m \
-	  $(addprefix $(SRC_DIR)/,$(PROJECT_SOURCES))
+	verilator --lint-only -Wall -Wno-fatal -DSIM --top-module tt_um_bdawg4113_armv6m \
+	  $(addprefix $(SRC_DIR)/,$(filter-out ahb_pkg.sv,$(PROJECT_SOURCES)))
 
-all-tests: sv unit direct
+all-tests: unit
 	$(MAKE) sim
 	python3 -m cocotb_tools.check_results results.xml
