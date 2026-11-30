@@ -1,10 +1,10 @@
-# Unit tests (cocotb, Icarus):  make          alu and decoder
+# Unit tests (cocotb, Icarus):  make          all but control
 #                               make DUT=alu  one: alu decoder control systick exceptions
 SIM ?= icarus
 TOPLEVEL_LANG = verilog
 SRC = $(PWD)/../../src
-# control, systick and exceptions test pipeline blocks the chip does not use yet
-ALL_DUTS = alu decoder
+# control tests a pipeline block the chip does not use
+ALL_DUTS = alu decoder systick exceptions
 
 ifeq ($(DUT),)
 

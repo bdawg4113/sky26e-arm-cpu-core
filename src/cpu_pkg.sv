@@ -52,12 +52,16 @@ typedef enum logic [4:0] {
   A_MOV_A, A_MOV_B, A_ADD, A_SUB, A_ADC, A_SBC, A_RSB,
   A_AND, A_EOR, A_ORR, A_BIC, A_MVN,
   A_LSL, A_LSR, A_ASR, A_ROR,
-  A_REV, A_REV16, A_REVSH, A_SXTB, A_SXTH, A_UXTB, A_UXTH
+  A_REV, A_REV16, A_REVSH, A_SXTB, A_SXTH, A_UXTB, A_UXTH,
+  A_MUL   // done by the core over several cycles, not by the ALU
 } dec_alu_e;
 
 typedef enum logic [1:0] {BR_NONE, BR_COND, BR_IMM, BR_REG} dec_branch_e;
 
-typedef enum logic [2:0] {SYS_NONE, SYS_SVC, SYS_CPS, SYS_MRS, SYS_MSR, SYS_ISB} dec_sys_e;
+typedef enum logic [3:0] {
+  SYS_NONE, SYS_SVC, SYS_CPS, SYS_MRS, SYS_MSR, SYS_ISB,
+  SYS_WFI, SYS_WFE, SYS_SEV
+} dec_sys_e;
 
 typedef struct packed {
   logic valid, illegal, halt, fault;

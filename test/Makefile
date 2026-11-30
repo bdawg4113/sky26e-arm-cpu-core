@@ -16,7 +16,8 @@ SRC_DIR = $(PWD)/../src
 # The packages come first: the files after them use their types.
 PROJECT_SOURCES = ahb_pkg.sv cpu_pkg.sv \
                   project.v mc_core.sv mc_regfile.sv mc_clock_gate.sv mc_pin_bus.sv \
-                  alu.sv decoder.sv
+                  alu.sv decoder.sv \
+                  special_regs.sv exception_controller.sv systick.sv
 
 # The off-chip system the testbench connects to the pins
 HOST_SOURCES = ahb_interconnect.sv ahb_mem.sv ahb_to_apb.sv cycle_counter.sv led_apb.sv \

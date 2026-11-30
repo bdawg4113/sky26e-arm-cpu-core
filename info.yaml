@@ -3,12 +3,12 @@ project:
   title:        "ARMv6-M style multicycle CPU"      # Project title
   author:       "bdawg4113"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Multicycle ARMv6-M style CPU that uses memory in an FPGA over a byte-wide bus"      # One line description of what your project does
+  description:  "Multicycle ARMv6-M style CPU with exceptions and SysTick, using FPGA memory over a byte-wide bus"      # One line description of what your project does
   language:     "SystemVerilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     25000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 167x108 uM.
-  tiles: "2x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
+  tiles: "4x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
 
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
   top_module:  "tt_um_bdawg4113_armv6m"
@@ -25,6 +25,9 @@ project:
     - "mc_pin_bus.sv"
     - "alu.sv"
     - "decoder.sv"
+    - "special_regs.sv"
+    - "exception_controller.sv"
+    - "systick.sv"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
@@ -53,9 +56,9 @@ pinout:
   uio[0]: "REQ (out)"
   uio[1]: "READY (in)"
   uio[2]: "ERR (in)"
-  uio[3]: "unused (reserved for IRQ0)"
-  uio[4]: "unused (reserved for IRQ1)"
-  uio[5]: "unused (reserved for IRQ2)"
+  uio[3]: "IRQ0 (interrupt request)"
+  uio[4]: "IRQ1 (interrupt request)"
+  uio[5]: "IRQ2 (interrupt request)"
   uio[6]: "HALT (out)"
   uio[7]: "EXECUTING (out)"
 

@@ -25,12 +25,20 @@ module tt_um_bdawg4113_armv6m (
   always @(posedge clk) reset_sync <= {reset_sync[0], rst_n};
   wire reset_n = reset_sync[1];
 
+  // interrupt requests through two flops: they may change at any time
+  reg [2:0] irq_meta, irq_sync;
+  always @(posedge clk) begin
+    irq_meta <= uio_in[5:3];
+    irq_sync <= irq_meta;
+  end
+
   wire        halt, executing, req;
   wire [31:0] instr_pc;
 
   mc_core cpu (
       .clock      (clk),
       .reset_n    (reset_n),
+      .irq_i      (irq_sync),
       .halt_o     (halt),
       .executing_o(executing),
       .pc_o       (instr_pc),
@@ -48,6 +56,6 @@ module tt_um_bdawg4113_armv6m (
   assign uio_oe  = 8'b1100_0001;
 
   // List all unused inputs to prevent warnings
-  wire _unused = &{ena, uio_in[0], uio_in[7:3], pc, 1'b0};
+  wire _unused = &{ena, uio_in[0], uio_in[7:6], pc, 1'b0};
 
 endmodule

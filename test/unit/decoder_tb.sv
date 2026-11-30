@@ -28,6 +28,6 @@ module decoder_tb
   wire  [3:0] multi_base_reg = d.multi_base_reg;
   wire [15:0] multi_reg_list = d.multi_reg_list;
   wire        st2 = d.st2;
-  wire  [2:0] sys_op = d.sys_op;
+  wire  [3:0] sys_op = d.sys_op;
   wire  [7:0] sysm = d.sysm;
 endmodule

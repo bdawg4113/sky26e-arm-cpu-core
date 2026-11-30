@@ -11,9 +11,9 @@ from cocotb.triggers import Timer
 
 # dec_alu_e, in order
 (MOV_A, MOV_B, ADD, SUB, ADC, SBC, RSB, AND, EOR, ORR, BIC, MVN,
- LSL, LSR, ASR, ROR, REV, REV16, REVSH, SXTB, SXTH, UXTB, UXTH) = range(23)
+ LSL, LSR, ASR, ROR, REV, REV16, REVSH, SXTB, SXTH, UXTB, UXTH, MUL) = range(24)
 BR_NONE, BR_COND, BR_IMM, BR_REG = range(4)
-SYS_NONE, SVC, CPS, MRS, MSR, ISB = range(6)
+SYS_NONE, SVC, CPS, MRS, MSR, ISB, WFI, WFE, SEV = range(9)
 BYTE, HALF, WORD = range(3)
 SYSM = {0, 1, 2, 3, 5, 6, 7, 8, 9, 16, 20}
 
@@ -44,8 +44,10 @@ def reference(h, t):
         return f(alu=op, ra=mid, rb=mid, rd=low, use_ra=1, reg_we=1, b_imm=0,
                  flags_mask=flags)
 
-    if h == 0xBF00:
+    if h in (0xBF00, 0xBF10):                              # NOP, YIELD
         return f()
+    if h in (0xBF20, 0xBF30, 0xBF40):
+        return f(sys_op={0xBF20: WFE, 0xBF30: WFI, 0xBF40: SEV}[h])
     if top5 <= 2:                                          # LSL / LSR / ASR (imm)
         if top5 == 0 and imm5 == 0:
             return f(alu=MOV_A, ra=mid, rd=low, use_ra=1, reg_we=1, b_imm=1, imm=0,
@@ -69,7 +71,7 @@ def reference(h, t):
             return f(alu=RSB, ra=mid, rd=low, use_ra=1, reg_we=1, b_imm=1, imm=0,
                      flags_mask=0b1111)
         if op == 13:
-            return None                                    # MUL: not implemented
+            return alu_rr(MUL, 0b1100)
         if op == 15:
             return unary(MVN, 0b1100)
         table = {0: (AND, 0b1100, 1), 1: (EOR, 0b1100, 1), 2: (LSL, 0b1110, 1),
@@ -172,6 +174,8 @@ def reference(h, t):
         return f(sys_op=MSR, ra=rn, use_ra=1, sysm=t & 0xFF)
     if h == 0xF3BF and t >> 4 == 0x8F6:                    # ISB
         return f(sys_op=ISB)
+    if h == 0xF3BF and t >> 4 in (0x8F4, 0x8F5):           # DSB, DMB
+        return f()
     return None
 
 
@@ -214,7 +218,7 @@ async def test_every_halfword(dut):
 
 @cocotb.test()
 async def test_32_bit(dut):
-    """BL, MRS, MSR, ISB and UDF.W, with their second halfwords swept."""
+    """BL, MRS, MSR, the barriers and UDF.W, with their second halfwords swept."""
     rng = random.Random(32)
     for _ in range(20000):                       # BL, over both halfwords
         await check(dut, 0xF000 | rng.getrandbits(11), 0xD000 | (rng.getrandbits(16) & 0x2FFF))

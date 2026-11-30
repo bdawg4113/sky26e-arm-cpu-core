@@ -42,8 +42,19 @@ module decoder (
     // Section numbers (A6.7.x) are from the ARMv6-M Architecture Reference
     // Manual, "Thumb instruction details". T1/T2 = encoding number.
 
-    if (h == 16'hbf00) begin // NOP T1 only (not IT or other hints) - A6.7.47 NOP
+    // NOP A6.7.47, YIELD A6.7.76, WFE A6.7.74, WFI A6.7.75, SEV A6.7.57.
+    // Other hints and IT stay undefined.
+    if (h == 16'hbf00 || h == 16'hbf10) begin
       dec.valid = 1'b1;
+    end 
+
+    else if (h == 16'hbf20 || h == 16'hbf30 || h == 16'hbf40) begin
+      dec.valid = 1'b1;
+      case (h[7:4])
+        4'h2:    dec.sys_op = SYS_WFE;
+        4'h3:    dec.sys_op = SYS_WFI;
+        default: dec.sys_op = SYS_SEV;
+      endcase
     end 
 
     else if (h == 16'hde00) begin // project-specific stop sentinel = UDF #0 - A6.7.72 UDF
@@ -121,7 +132,7 @@ module decoder (
         4'ha: begin dec.alu = A_SUB; dec.reg_we = 1'b0; dec.flags_mask = 4'b1111; end // CMP (register) T1 - A6.7.18
         4'hb: begin dec.alu = A_ADD; dec.reg_we = 1'b0; dec.flags_mask = 4'b1111; end // CMN (register) - A6.7.16
         4'hc: dec.alu = A_ORR; // ORR (register) - A6.7.48
-        4'hd: dec.valid = 1'b0; // MUL (A6.7.44) is outside the supplied list
+        4'hd: dec.alu = A_MUL; // MUL - A6.7.44: Rdm = Rn * Rdm, sets N and Z
         4'he: dec.alu = A_BIC; // BIC (register) - A6.7.11
         4'hf: begin dec.alu = A_MVN; dec.ra = {1'b0,h[5:3]}; dec.use_rb = 1'b0; end // MVN (register) - A6.7.45
       endcase
@@ -361,6 +372,11 @@ module decoder (
 
     else if (h == 16'hf3bf && t[15:4] == 12'h8f6) begin // ISB T1 - A6.7.24
       dec.valid = 1'b1; dec.sys_op = SYS_ISB;
+    end
+
+    // DSB T1 A6.7.22, DMB T1 A6.7.21: memory accesses already finish in order
+    else if (h == 16'hf3bf && (t[15:4] == 12'h8f4 || t[15:4] == 12'h8f5)) begin
+      dec.valid = 1'b1;
     end
 
     else if (h[15:8] == 8'hbe) begin // BKPT T1 - A6.7.12

@@ -14,11 +14,13 @@ claimed to be compatible with one. It grew out of a UCSD CSE 141 course project.
 
 It runs one instruction at a time with a single ALU and a register file with one read port:
 
-fetch (two fetches for a 32-bit instruction), decode, execute, then a memory transfer and a register write if
-the instruction needs them. PUSH, POP, LDM and STM move one register at a time.
+fetch (two fetches for a 32-bit instruction), decode, register reads, execute, then a memory transfer and a register write if
+the instruction needs them. PUSH, POP, LDM and STM move one register at a time. MULS takes 32 more clocks,
+shifting and adding in the same ALU.
 
-**On the chip:** the control state machine, the decoder, the ALU, r0-r12, SP, LR, PC and the four condition
-flags, and the pin bus. Each register has its own clock gate.
+**On the chip:** the control state machine, the decoder, the ALU, r0-r12, the two stack pointers (MSP and PSP),
+LR, PC, the four condition flags, the exception logic, the SysTick timer and the pin bus. Each register has its
+own clock gate.
 
 **Off the chip (an FPGA):** all memory and the peripherals. Code is at 0x0000_0000 (the vector table first),
 SRAM at 0x2000_0000, LEDs at 0x4000_1000 and a cycle counter at 0x4000_2000. Any other address should answer
@@ -28,21 +30,48 @@ with a bus error.
 
 | Group | Instructions |
 | --- | --- |
-| Data processing | MOV, MVN, ADD, ADC, SUB, SBC, RSB, CMP, CMN, TST, AND, ORR, EOR, BIC, LSL, LSR, ASR, ROR |
+| Data processing | MOV, MVN, ADD, ADC, SUB, SBC, RSB, MUL, CMP, CMN, TST, AND, ORR, EOR, BIC, LSL, LSR, ASR, ROR |
 | Extend and reverse | SXTB, SXTH, UXTB, UXTH, REV, REV16, REVSH |
 | Loads and stores | LDR, LDRH, LDRB, LDRSH, LDRSB, STR, STRH, STRB, ADR |
 | Multiple | PUSH, POP, LDM, STM |
 | Branches | B, B<cond>, BL, BX, BLX |
-| Other | NOP, ISB (does nothing), UDF #0 (halt) |
+| System | SVC, CPSIE, CPSID, MRS, MSR |
+| Barriers and hints | DMB, DSB, ISB, NOP, YIELD (these do nothing), WFI, WFE, SEV |
+| Other | UDF #0 (halt) |
 
-**Not implemented:** MUL, SVC, CPS, MRS, MSR, DMB, DSB, SEV, WFE, WFI, YIELD, exceptions, interrupts, SysTick,
-the process stack pointer and caches.
+**Not implemented:** caches, NMI, PendSV, the NVIC and System Control Block registers (so no priority or
+enable registers and no software reset), and unprivileged mode.
 
-### Halting
+### Exceptions
 
-The halfword 0xDE00 (UDF #0) halts the CPU: HALT goes high and stays high until reset. With no exception
-hardware, every fault halts it the same way: an unimplemented or undefined instruction, BKPT, a bus error, an
-unaligned access, or a BX, BLX, POP or reset address with bit 0 clear.
+| Number | Exception | Cause |
+| --- | --- | --- |
+| 3 | HardFault | a fault (below), or SVC while it can't be taken |
+| 11 | SVCall | SVC |
+| 15 | SysTick | the on-chip timer reaching 0 with its interrupt enabled |
+| 16-18 | IRQ0-IRQ2 | `uio[5:3]`, active high |
+
+The vector table is at address 0. Entry pushes r0-r3, r12, LR, PC and xPSR onto the current stack, and
+returning to EXC_RETURN (0xFFFFFFF1, F9 or FD) pops them. All exceptions except HardFault have the same
+priority, so they don't preempt each other; when several are waiting, the lowest number goes first. PRIMASK
+masks SysTick and the IRQs. Interrupts are taken between instructions, so a long PUSH, POP, LDM, STM or MULS
+finishes first. A rising edge on an IRQ pin is remembered, and a pin still high after its handler returns
+interrupts again.
+
+SysTick is at 0xE000E010 (CSR, RVR, CVR, CALIB) and counts chip clocks. Entering an exception takes about nine
+bus transfers, so a reload value of only a few hundred leaves little or no time for the program.
+
+WFI and WFE stop until an interrupt is waiting, even one that PRIMASK masks. WFE returns at once if the event
+register is set, by SEV or by an exception entry or return.
+
+### Faults and halting
+
+HardFault is raised by an undefined instruction, BKPT, a bus error, an unaligned access, running with the Thumb
+bit clear (a BX, BLX, POP or vector with bit 0 clear) or an invalid EXC_RETURN.
+
+HALT goes high, and stays high until reset, after the halfword 0xDE00 (UDF #0), after a fault that HardFault
+can't take (one inside the HardFault handler, or while entering it), or after a bus error while reading the
+first two vector table words.
 
 ### The pin bus
 
@@ -65,7 +94,7 @@ received the last byte. REQ goes low for at least one cycle between transfers. T
 and ERR before using them.
 
 Instructions are fetched one halfword at a time, so most of the CPU's time goes into the bus. In simulation the
-four benchmark programs take 27,000 to 61,000 clocks.
+five benchmark programs take 31,000 to 71,000 clocks.
 
 ### Pinout
 
@@ -76,7 +105,7 @@ four benchmark programs take 27,000 to 61,000 clocks.
 | `uio[0]` | out | REQ: a transfer is being sent or waiting for its answer |
 | `uio[1]` | in | READY |
 | `uio[2]` | in | ERR (with READY) |
-| `uio[5:3]` | in | unused, reserved for IRQ2-0 |
+| `uio[5:3]` | in | IRQ2-0, active high |
 | `uio[6]` | out | HALT |
 | `uio[7]` | out | EXECUTING: high for one cycle as each instruction executes |
 
@@ -92,7 +121,7 @@ are a starting point for the FPGA design.
 3. Hold `rst_n` low for at least five clocks, then release it. The CPU clears its registers, reads words 0 and
    1 of the vector table, and runs from the reset address.
 4. End the program with `udf #0`, which raises HALT. Check its results in the FPGA's SRAM. If HALT rises
-   earlier than expected, the program hit a fault or an unimplemented instruction.
+   earlier than expected, the program hit a fault it had no handler for.
 
 Start with a slow clock, such as 1 MHz, and raise it once the bus works. The design targets 25 MHz.
 
@@ -101,7 +130,7 @@ In simulation (`test/`, cocotb and Icarus Verilog):
 ```sh
 cd test
 make             # the chip with the host system, through the pins
-make unit        # ALU and decoder against reference models
+make unit        # ALU, decoder, SysTick and exception controller
 ```
 
 ## External hardware

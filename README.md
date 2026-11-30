@@ -2,21 +2,22 @@
 
 # ARMv6-M style multicycle CPU for Tiny Tapeout
 
-A multicycle CPU running a subset of the ARMv6-M Thumb instruction set in a 2x2 sky130 tile. Its memory and
-peripherals live in an FPGA, reached over a byte-wide bus on the Tiny Tapeout pins. It has no exceptions,
-interrupts or SysTick yet.
+A multicycle CPU running a subset of the ARMv6-M Thumb instruction set in a 4x2 sky130 tile, with MUL,
+exceptions, three interrupts and SysTick. Its memory and peripherals live in an FPGA, reached over a byte-wide
+bus on the Tiny Tapeout pins.
 
 - [How it works, the instructions, the pinout and the pin bus protocol](docs/info.md)
 - `src/`: the chip. `project.v` is the top level and `mc_core.sv` the CPU, with `mc_regfile.sv`,
-  `mc_clock_gate.sv`, `mc_pin_bus.sv`, `alu.sv`, `decoder.sv` and `cpu_pkg.sv`. `info.yaml` lists the files
-  that are built; the others in `src/` belong to the earlier 5-stage pipeline, which does not fit this tile.
+  `mc_clock_gate.sv`, `mc_pin_bus.sv`, `alu.sv`, `decoder.sv`, `special_regs.sv`, `exception_controller.sv`,
+  `systick.sv` and `cpu_pkg.sv`. `info.yaml` lists the files that are built; the others in `src/` belong to the
+  earlier 5-stage pipeline, which does not fit this tile.
 - `test/`: cocotb tests (`make`, `make unit`; see [test/README.md](test/README.md)).
 - `test/host/`: the off-chip side, a start on the FPGA design.
 
 ## Hardening note
 
-Routing is tight. `src/config.json` carries the settings that make it finish. After changing the RTL or the
-config, check the GDS action: the clock tree step has been seen to disconnect a register's clock gate, which
+Routing limited this design on 2x2, and `src/config.json` keeps the settings that made it finish there. After
+changing the RTL or the config, check the GDS action: the clock tree step has been seen to disconnect a register's clock gate, which
 the flow reports as a critical disconnected pin.
 
 ## What is Tiny Tapeout?

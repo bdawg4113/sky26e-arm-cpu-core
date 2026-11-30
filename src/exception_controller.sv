@@ -22,7 +22,8 @@ module exception_controller (
 
   output logic        exception_valid_o,
   output logic [5:0]  exception_num_o,
-  output logic        lockup_o
+  output logic        lockup_o,
+  output logic        pending_o   // an interrupt is waiting (wakes WFI and WFE)
 );
   localparam logic [5:0] HARDFAULT = 6'd3;
   localparam logic [5:0] SVC       = 6'd11;
@@ -49,6 +50,8 @@ module exception_controller (
   assign hardfault_request = fault_i || (svc_i && !configurable_allowed);
   assign lockup_request = hardfault_request && hardfault_active_q;
   assign lockup_o = reset_n && (lockup_q || lockup_request);
+
+  assign pending_o = |irq_pending;
 
   always_comb begin
     exception_valid_o = 1'b0;
